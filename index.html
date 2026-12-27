@@ -609,6 +609,18 @@
     .animate-scan {
       animation: scanLine 1.8s ease-in-out infinite;
     }
+
+    /* 本地识图四角透视对齐手柄 */
+    #photo-crop-overlay {
+      touch-action: none;
+    }
+    .photo-quad-handle {
+      cursor: grab;
+      touch-action: none;
+    }
+    .photo-quad-handle:active {
+      cursor: grabbing;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start py-3 px-3 sm:px-6 overflow-x-hidden">
@@ -1074,11 +1086,10 @@
               <div class="grid grid-cols-2 gap-1.5">
                 <div id="draw-layer-wrap-0" class="flex items-center rounded-xl border-2 border-indigo-600 bg-indigo-50/80 overflow-hidden transition-all">
                   <button id="btn-draw-layer-0" type="button" class="flex-1 flex items-center justify-center gap-1 py-1.5 px-1.5 text-xs font-semibold text-indigo-800 transition-colors min-w-0">
-                    <span class="w-2 h-2 rounded-full bg-indigo-600 shrink-0"></span>
                     <span class="truncate">图层 1</span>
                     <span id="draw-layer-count-0" class="px-1.5 py-0.5 text-[10px] leading-none rounded-full bg-indigo-200/80 text-indigo-800 font-bold shrink-0">0</span>
                   </button>
-                  <button id="btn-draw-layer-eye-0" type="button" title="隐藏或显示图层 1" class="px-2 py-1.5 border-l border-indigo-200 text-indigo-700 hover:bg-indigo-100/80 transition-colors shrink-0">
+                  <button id="btn-draw-layer-eye-0" type="button" title="显示或隐藏图层 1" class="px-2 py-1.5 border-l border-indigo-200 text-indigo-700 hover:bg-indigo-100/80 transition-colors shrink-0">
                     <svg id="draw-layer-eye-icon-0" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                       <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
@@ -1088,11 +1099,10 @@
 
                 <div id="draw-layer-wrap-1" class="flex items-center rounded-xl border border-slate-200 bg-slate-50 overflow-hidden transition-all">
                   <button id="btn-draw-layer-1" type="button" class="flex-1 flex items-center justify-center gap-1 py-1.5 px-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors min-w-0">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
                     <span class="truncate">图层 2</span>
                     <span id="draw-layer-count-1" class="px-1.5 py-0.5 text-[10px] leading-none rounded-full bg-slate-200 text-slate-600 font-bold shrink-0">0</span>
                   </button>
-                  <button id="btn-draw-layer-eye-1" type="button" title="隐藏或显示图层 2" class="px-2 py-1.5 border-l border-slate-200 text-slate-500 hover:bg-slate-200/70 transition-colors shrink-0">
+                  <button id="btn-draw-layer-eye-1" type="button" title="显示或隐藏图层 2" class="px-2 py-1.5 border-l border-slate-200 text-slate-500 hover:bg-slate-200/70 transition-colors shrink-0">
                     <svg id="draw-layer-eye-icon-1" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                       <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
@@ -1100,104 +1110,130 @@
                   </button>
                 </div>
               </div>
-              <div id="draw-layer-status" class="text-[11px] text-slate-500 px-0.5 leading-snug truncate">
-                当前编辑：图层 1（点眼睛可独立显隐对比）
-              </div>
+              <div id="draw-layer-status" class="text-[10px] text-slate-400 truncate px-0.5">当前编辑：图层 1（可切至另一图层对照推演，点眼睛独立显隐）</div>
             </div>
 
-            <!-- 5 种绘图工具 -->
+            <!-- 5 种画图与强弱链工具 -->
             <div class="grid grid-cols-5 gap-1.5">
-              <button data-draw-tool="strong" class="draw-tool-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-medium transition-all bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
-                <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="5" cy="19" r="2.2" fill="currentColor"/><circle cx="19" cy="5" r="2.2" fill="currentColor"/><line x1="6.5" y1="17.5" x2="17.5" y2="6.5"/></svg>
+              <button type="button" data-draw-tool="strong" class="draw-tool-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-medium transition-all bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 12h9"/></svg>
                 <span>强链</span>
               </button>
-              <button data-draw-tool="weak" class="draw-tool-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-medium transition-all bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
-                <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.5 2.5"><circle cx="5" cy="19" r="2.2" stroke-dasharray="none"/><circle cx="19" cy="5" r="2.2" stroke-dasharray="none"/><line x1="6.8" y1="17.2" x2="17.2" y2="6.8"/></svg>
+              <button type="button" data-draw-tool="weak" class="draw-tool-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-medium transition-all bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path stroke-dasharray="3 2.5" d="M7.5 12h9"/></svg>
                 <span>弱链</span>
               </button>
-              <button data-draw-tool="cellColor" class="draw-tool-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-medium transition-all bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
-                <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" fill-opacity="0.25"/></svg>
+              <button type="button" data-draw-tool="cellColor" class="draw-tool-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-medium transition-all bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" fill-opacity="0.22"/></svg>
                 <span>格填色</span>
               </button>
-              <button data-draw-tool="candColor" class="draw-tool-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-semibold transition-all bg-indigo-700 text-white border-indigo-700 shadow-sm">
-                <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7" fill="currentColor" fill-opacity="0.25"/><text x="12" y="15.5" text-anchor="middle" font-size="10" font-weight="bold" fill="currentColor" stroke="none">5</text></svg>
+              <button type="button" data-draw-tool="candColor" class="draw-tool-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-semibold transition-all bg-indigo-700 text-white border-indigo-700 shadow-sm">
+                <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7" fill="currentColor" fill-opacity="0.24"/><path stroke-linecap="round" d="M12 8.5v7M9.8 10.5l2.2-2"/></svg>
                 <span>候选色</span>
               </button>
-              <button data-draw-tool="eraser" class="draw-tool-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-medium transition-all bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
-                <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M4 7h16"/></svg>
+              <button type="button" data-draw-tool="eraser" class="draw-tool-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-[11px] font-medium transition-all bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"/></svg>
                 <span>擦标注</span>
               </button>
             </div>
 
-            <!-- 色板与操作提示 -->
-            <div class="rounded-xl bg-slate-50/90 border border-slate-200/70 px-3 py-2 space-y-1.5">
-              <div id="draw-palette" class="flex items-center justify-between gap-2"></div>
-              <div id="draw-tool-tip" class="text-[11px] text-slate-500 leading-tight">点击候选数叠加/取消多种颜色</div>
+            <!-- 6 色板与工具操作提示 -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-2.5 py-2 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold text-slate-600 shrink-0">标注颜色</span>
+                <div id="draw-palette" class="flex items-center gap-2"></div>
+              </div>
+              <div id="draw-tool-tip" class="text-[11px] text-slate-500 leading-snug">点击候选数叠加/取消多种颜色</div>
             </div>
 
-            <!-- 底部画图快捷操作行：撤销 / 前进 / 清本层 / 返回填数 -->
+            <!-- 画图撤销 / 前进 / 清空本层 / 返回填数 -->
             <div class="grid grid-cols-4 gap-1.5">
-              <button id="btn-draw-undo" type="button" disabled title="撤销当前图层上一步画图 (画图模式下 Ctrl+Z)" class="relative flex items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100 text-slate-700 text-[11px] font-semibold border border-slate-200 transition-all">
-                <span id="draw-undo-count-badge" class="hidden absolute -top-1 -right-1 px-1 py-0.5 text-[9px] leading-none font-bold rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200">0</span>
-                <svg class="w-3.5 h-3.5 text-indigo-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+              <button id="btn-draw-undo" type="button" disabled title="撤销本层画图上一步 (Ctrl+Z)" class="relative flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-45 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold transition-all">
                 <span>撤销</span>
+                <span id="draw-undo-count-badge" class="hidden px-1 py-0.5 text-[9px] leading-none font-bold rounded-full bg-indigo-100 text-indigo-700">0</span>
               </button>
-              <button id="btn-draw-redo" type="button" disabled title="前进 / 重做当前图层下一步画图 (画图模式下 Ctrl+Y / Ctrl+Shift+Z)" class="relative flex items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100 text-slate-700 text-[11px] font-semibold border border-slate-200 transition-all">
-                <span id="draw-redo-count-badge" class="hidden absolute -top-1 -right-1 px-1 py-0.5 text-[9px] leading-none font-bold rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200">0</span>
-                <svg class="w-3.5 h-3.5 text-indigo-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6"/></svg>
+              <button id="btn-draw-redo" type="button" disabled title="前进 / 重做本层画图 (Ctrl+Y)" class="relative flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-45 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold transition-all">
                 <span>前进</span>
+                <span id="draw-redo-count-badge" class="hidden px-1 py-0.5 text-[9px] leading-none font-bold rounded-full bg-indigo-100 text-indigo-700">0</span>
               </button>
-              <button id="btn-draw-clear" type="button" title="仅清空当前激活图层的标注（保留另一图层）" class="py-1.5 px-1 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 text-[11px] font-medium border border-rose-200 transition-all">
+              <button id="btn-draw-clear" type="button" title="仅清空当前激活图层的标注" class="py-2 px-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition-all">
                 清空本层
               </button>
-              <button id="btn-draw-back-numpad" type="button" title="退出画图返回数字键盘 (P / Esc)" class="py-1.5 px-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 text-[11px] font-semibold border border-indigo-200 transition-all">
+              <button id="btn-draw-back-numpad" type="button" title="退出画图返回数字键盘 (Esc)" class="py-2 px-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold shadow-xs transition-all">
                 返回填数
               </button>
             </div>
           </div>
         </div>
       </div>
-
     </div>
-
   </main>
 
-  <!-- 底部紧凑折叠式键盘快捷键说明 -->
+  <!-- 底部折叠式键盘快捷键说明（移动端自动隐藏） -->
   <section id="bottom-aux-bar" class="w-full max-w-[850px] mt-3 transition-all">
-    <details class="bg-white/85 border border-slate-200/80 rounded-2xl px-3.5 py-2 text-xs text-slate-600">
-      <summary class="font-semibold text-slate-700 flex items-center justify-between cursor-pointer select-none list-none py-0.5">
-        <span class="flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 text-indigo-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
-          <span>键盘快捷键说明</span>
-        </span>
-        <span class="text-[10px] text-slate-400 font-normal">点击展开</span>
+    <details class="bg-white/80 rounded-2xl border border-slate-200/80 px-3.5 py-2 text-xs text-slate-600 shadow-xs">
+      <summary class="cursor-pointer font-semibold text-slate-700 select-none flex items-center justify-between">
+        <span>键盘快捷键说明</span>
+        <span class="text-[11px] font-normal text-slate-400">展开 / 收起</span>
       </summary>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5 text-[11px] text-slate-500 pt-2 mt-1.5 border-t border-slate-100">
-        <div><kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">↑↓←→</kbd>/<kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">WASD</kbd> 移动</div>
-        <div><kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">1-9</kbd> 填数 / 锁数</div>
-        <div><kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">L</kbd> 锁定 · <kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">P</kbd> 画图</div>
-        <div><kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">N</kbd> 笔记 · <kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">C</kbd>/<kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">X</kbd> 候选</div>
-        <div><kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">F</kbd>/<kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">G</kbd> 唯一 · <kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">H</kbd>/<kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">E</kbd> 提示</div>
-        <div><kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">Ctrl+Z</kbd>/<kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-300 text-slate-700 font-mono">Y</kbd> 撤销/前进</div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 pt-2.5 mt-2 border-t border-slate-100 text-[11px]">
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">1-9</kbd> 填数 / 选锁数</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">方向 / WASD</kbd> 移动光标</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">Del / 0</kbd> 擦除当前格</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">Shift+Del</kbd> 一键清除错数</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">L</kbd> 锁定数字开关</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">N</kbd> 草稿笔记开关</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">P</kbd> 画图/强弱链切换</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">C / X</kbd> 全标 / 取消候选</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">F / G</kbd> 填唯一 / 连填唯一</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">H / E</kbd> 填数提示 / 排除提示</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">Ctrl+Z / Y</kbd> 撤销 / 前进</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">Esc</kbd> 退出当前模式/弹窗</div>
       </div>
     </details>
   </section>
 
-  <!-- 拍照 / 上传识别自定义题目弹窗 -->
+  <!-- 拍照 / 上传识别自定义题目弹窗（默认免密钥本地离线识图，配置密钥后自动启用 Gemini AI 高精度识图） -->
   <div id="photo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-100 animate-pop space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-100 animate-pop space-y-3.5 max-h-[92vh] overflow-y-auto hint-scroll">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           </div>
-          <div>
-            <h2 class="text-base font-bold text-slate-800">拍照识别数独题目</h2>
-            <p class="text-[11px] text-slate-500">AI 自动提取 9×9 题面并导入自定义出题板</p>
+          <div class="min-w-0">
+            <h2 class="text-base font-bold text-slate-800 truncate">拍照识别数独题目</h2>
+            <p id="photo-modal-subtitle" class="text-[11px] text-slate-500 truncate">免密钥本地识图 · 可选配置 Gemini AI 识图</p>
           </div>
         </div>
-        <button id="btn-photo-modal-close" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btn-open-ai-settings" type="button" title="配置或管理本机 Gemini API 密钥" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 border border-slate-200 text-slate-700 hover:text-indigo-700 text-[11px] font-semibold transition-all">
+            <span id="photo-ai-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="photo-ai-status-text">AI 设置</span>
+          </button>
+          <button id="btn-photo-modal-close" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 识图模式切换：本地免费识图 (免密钥) vs Gemini AI 高精度识图 -->
+      <div id="photo-mode-switch" class="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 gap-1">
+        <button id="btn-photo-mode-local" type="button" data-photo-mode="local" class="py-1.5 px-2 rounded-xl text-xs font-semibold transition-all bg-white text-emerald-700 shadow-sm flex items-center justify-center gap-1">
+          <span>本地免费识图</span>
+          <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-bold leading-none">免密钥</span>
+        </button>
+        <button id="btn-photo-mode-ai" type="button" data-photo-mode="ai" class="py-1.5 px-2 rounded-xl text-xs font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1">
+          <span>AI 高精度识图</span>
+          <span id="photo-mode-ai-badge" class="px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600 text-[10px] font-bold leading-none">未配密钥</span>
+        </button>
+      </div>
+
+      <!-- AI 模式下未配置密钥时的温和引导条 -->
+      <div id="photo-ai-key-tip" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+        <span>AI 高精度识图需填入免费 Gemini API 密钥（仅保存在本机浏览器）。</span>
+        <button id="btn-photo-open-ai-settings-inline" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold transition-all">
+          去配置
         </button>
       </div>
 
@@ -1206,19 +1242,19 @@
       <input type="file" id="photo-gallery-input" accept="image/*" class="hidden" />
 
       <!-- 初始选择区域 -->
-      <div id="photo-dropzone" class="border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-2xl p-6 text-center bg-slate-50/70 transition-all space-y-3">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+      <div id="photo-dropzone" class="border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-2xl p-5 text-center bg-slate-50/70 transition-all space-y-3">
+        <div class="w-11 h-11 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
         </div>
         <div class="text-xs text-slate-600 leading-relaxed">
           拍摄纸质/屏幕数独照片、上传相册图片，或直接按 <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px]">Ctrl+V</kbd> 粘贴截图
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-          <button id="btn-open-camera" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5">
+          <button id="btn-open-camera" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
             <span>实时摄像头</span>
           </button>
-          <button id="btn-trigger-capture" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold shadow-sm transition-all">
+          <button id="btn-trigger-capture" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold shadow-sm transition-all">
             选择图片 / 拍照
           </button>
         </div>
@@ -1239,24 +1275,37 @@
           <span class="pointer-events-none absolute bottom-2 px-2.5 py-1 rounded-full bg-slate-900/70 text-[11px] text-white">请将数独棋盘对准绿色方框</span>
         </div>
         <div class="flex gap-2">
-          <button id="btn-camera-snap" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
-            立即拍照并识别
+          <button id="btn-camera-snap" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+            立即拍照
           </button>
-          <button id="btn-camera-cancel" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition-all">
+          <button id="btn-camera-cancel" type="button" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition-all">
             返回
           </button>
         </div>
       </div>
 
-      <!-- 图片预览与识别进度区 -->
-      <div id="photo-preview-area" class="hidden space-y-3">
-        <div class="relative rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center max-h-72">
-          <img id="photo-preview-img" alt="待识别数独图片" class="max-h-72 w-auto object-contain" />
-          <div id="photo-scan-overlay" class="hidden absolute inset-0 bg-indigo-950/30 backdrop-blur-[1px] flex flex-col items-center justify-center">
+      <!-- 图片预览、四角透视校正与识别进度区 -->
+      <div id="photo-preview-area" class="hidden space-y-2.5">
+        <!-- 本地模式四角对齐操作条 -->
+        <div id="photo-crop-toolbar" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">
+          <span class="font-medium truncate">拖动 4 个绿色圆点对准棋盘四角</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-photo-auto-quad" type="button" class="px-2 py-0.5 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-semibold transition-all">自动框选</button>
+            <button id="btn-photo-reset-quad" type="button" class="px-2 py-0.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-medium transition-all">重置</button>
+          </div>
+        </div>
+
+        <div class="relative rounded-2xl overflow-hidden bg-slate-900/5 border border-slate-200 flex items-center justify-center p-1.5">
+          <div id="photo-preview-stage" class="relative inline-flex items-center justify-center max-w-full">
+            <img id="photo-preview-img" alt="待识别数独图片" draggable="false" class="max-h-72 max-w-full w-auto h-auto block rounded-xl select-none" />
+            <!-- 四角透视对齐与实时 9x9 网格预览 SVG -->
+            <svg id="photo-crop-overlay" class="absolute inset-0 w-full h-full rounded-xl overflow-visible select-none" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+          </div>
+          <div id="photo-scan-overlay" class="hidden absolute inset-0 bg-indigo-950/35 backdrop-blur-[1px] flex flex-col items-center justify-center">
             <div class="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-scan"></div>
             <div class="px-4 py-2 rounded-xl bg-slate-900/85 text-white text-xs font-medium flex items-center gap-2 shadow-lg">
-              <svg class="w-4 h-4 animate-spin text-emerald-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
-              <span>AI 正在识别 9×9 数独数字...</span>
+              <svg class="w-4 h-4 animate-spin text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+              <span id="photo-scan-text">正在识别 9×9 数独数字...</span>
             </div>
           </div>
         </div>
@@ -1264,403 +1313,348 @@
         <div id="photo-status-msg" class="hidden px-3 py-2 rounded-xl text-xs font-medium"></div>
 
         <div class="flex gap-2">
-          <button id="btn-start-recognize" class="flex-1 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 disabled:bg-slate-300 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
-            开始 AI 识别
+          <button id="btn-start-recognize" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+            开始本地免费识图
           </button>
-          <button id="btn-photo-reselect" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition-all">
+          <button id="btn-photo-reselect" type="button" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition-all">
             重选图片
           </button>
         </div>
       </div>
 
-      <p class="text-[11px] text-slate-400 text-center">
-        提示：光线充足、棋盘摆正拍摄识别准确率更高；导入后可随时手动微调任意格。
+      <!-- 免密钥搭配 Gemini App 快捷提示词复制条 -->
+      <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 text-[11px] text-slate-500">
+        <span class="truncate">也可用 Gemini App 拍照出串后粘贴至「自定义」</span>
+        <button id="btn-copy-gemini-prompt" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 font-medium transition-all">
+          复制识题词
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 可选 Gemini API 密钥设置弹窗（仅保存于当前设备浏览器本地） -->
+  <div id="ai-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-100 animate-pop space-y-4 max-h-[90vh] overflow-y-auto hint-scroll">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Gemini AI 密钥设置（可选）</h2>
+            <p class="text-[11px] text-slate-500">解锁「AI 高精度识图」与「✨ AI 详解」</p>
+          </div>
+        </div>
+        <button id="btn-ai-settings-close" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="ai-settings-context-tip" class="rounded-2xl bg-indigo-50/80 border border-indigo-200 px-3 py-2.5 text-xs text-indigo-900 leading-relaxed">
+        不填密钥也可免费使用全部离线数独功能与<strong>本地免费识图</strong>。如需更高精度的 AI 拍照识题与 AI 逻辑详解，请在下方填入您自己的免费 Gemini API 密钥。
+      </div>
+
+      <div class="space-y-3">
+        <div class="space-y-1">
+          <label for="ai-api-key-input" class="text-xs font-semibold text-slate-700 flex items-center justify-between">
+            <span>Gemini API 密钥</span>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] text-indigo-600 hover:text-indigo-800 underline font-medium">去 Google AI Studio 免费申请 →</a>
+          </label>
+          <div class="relative flex items-center">
+            <input id="ai-api-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴以 AIza 开头的 API 密钥..." class="w-full rounded-xl border border-slate-300 bg-white pl-3 pr-10 py-2 text-xs font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-300" />
+            <button id="btn-ai-key-toggle-vis" type="button" title="显示或隐藏密钥" class="absolute right-2 p-1 text-slate-400 hover:text-slate-700">
+              <svg id="ai-key-eye-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label for="ai-model-select" class="text-xs font-semibold text-slate-700">在线 AI 模型</label>
+          <select id="ai-model-select" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-300">
+            <option value="gemini-3.8-flash">gemini-3.8-flash（推荐 · 最新高精度 Flash）</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash（稳定均衡多模态）</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（轻量极速 · 额度充裕）</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite（经济轻量 · 长期支持）</option>
+          </select>
+        </div>
+
+        <div id="ai-settings-status" class="hidden px-3 py-2 rounded-xl text-xs font-medium"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button id="btn-ai-settings-save" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+          保存密钥
+        </button>
+        <button id="btn-ai-settings-test" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold transition-all">
+          测试连接
+        </button>
+        <button id="btn-ai-settings-clear" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-medium transition-all">
+          清除
+        </button>
+      </div>
+
+      <p class="text-[11px] text-slate-400 leading-relaxed">
+        🔒 隐私保障：密钥仅保存在您当前设备的浏览器本地，绝不写入网页源码或上传第三方，其他访问者无法查看您的密钥。
       </p>
     </div>
   </div>
 
   <!-- 原图放大对照弹窗 -->
-  <div id="ref-photo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-4 shadow-2xl space-y-3">
+  <div id="ref-photo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-4 shadow-2xl border border-slate-100 animate-pop space-y-3">
       <div class="flex items-center justify-between">
-        <span class="text-sm font-bold text-slate-800">拍照识别原图对照</span>
-        <button id="btn-ref-photo-close" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">关闭</button>
+        <h3 class="text-sm font-bold text-slate-800">拍照识别原图对照</h3>
+        <button id="btn-ref-photo-close" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
       </div>
-      <img id="ref-photo-large" alt="原图大图" class="w-full max-h-[70vh] object-contain rounded-xl border border-slate-200" />
+      <div class="rounded-2xl overflow-hidden bg-slate-100 flex items-center justify-center max-h-[72vh]">
+        <img id="ref-photo-large" alt="数独识别原图" class="max-h-[72vh] w-auto object-contain" />
+      </div>
     </div>
   </div>
 
-  <!-- 题目难度打分详情弹窗（展示综合难度分、5 档评定与模拟求解技巧分布） -->
-  <div id="rating-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-100 animate-pop space-y-4 max-h-[90vh] overflow-y-auto">
+  <!-- HoDoKu 难度评分详情报告弹窗 -->
+  <div id="rating-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-100 animate-pop space-y-4 max-h-[90vh] overflow-y-auto hint-scroll">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
-          </div>
-          <div>
-            <h2 class="text-base font-bold text-slate-800">数独难度评估报告</h2>
-            <p id="rating-modal-subtitle" class="text-[11px] text-slate-500">参考 HoDoKu 权威累计积分制（上不封顶）</p>
-          </div>
+        <div>
+          <h2 class="text-base font-bold text-slate-800">题目逻辑难度评分报告</h2>
+          <p id="rating-modal-subtitle" class="text-[11px] text-slate-500">基于 HoDoKu 人类解题路径累计积分评估</p>
         </div>
-        <button id="btn-rating-modal-close" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all">
+        <button id="btn-rating-modal-close" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <!-- 综合得分与可视化进度条 -->
       <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-3">
-        <div class="flex items-end justify-between gap-3">
+        <div class="flex items-end justify-between gap-2">
           <div>
-            <div class="text-[11px] text-slate-500 mb-0.5">HoDoKu 综合难度分（累计积分 · 无上限）</div>
-            <div class="flex items-baseline gap-1.5">
-              <span id="rating-modal-score" class="text-3xl font-extrabold font-mono text-slate-900">0</span>
-              <span class="text-xs font-semibold text-slate-400">分</span>
-            </div>
+            <div class="text-[11px] text-slate-500">综合难度积分</div>
+            <div id="rating-modal-score" class="text-3xl font-extrabold font-mono text-indigo-700 leading-tight">--</div>
           </div>
           <div class="text-right space-y-1">
-            <span id="rating-modal-grade-badge" class="inline-flex items-center px-2.5 py-1 rounded-xl border text-xs font-bold">简单</span>
-            <div id="rating-modal-stars" class="text-amber-500 text-xs tracking-widest">★☆☆☆☆</div>
+            <span id="rating-modal-grade-badge" class="inline-flex items-center px-2.5 py-1 rounded-xl border text-xs font-bold bg-emerald-50 text-emerald-700 border-emerald-200">简单</span>
+            <div id="rating-modal-stars" class="text-amber-500 text-xs tracking-wider">★☆☆☆☆</div>
           </div>
         </div>
 
-        <!-- 5 档渐变难度进度条 -->
-        <div class="space-y-1">
-          <div class="relative h-2.5 w-full rounded-full bg-gradient-to-r from-emerald-400 via-sky-400 via-indigo-500 via-amber-500 to-rose-600 overflow-hidden shadow-inner">
-            <div id="rating-modal-bar-mask" class="absolute inset-y-0 right-0 bg-slate-200/90 transition-all duration-300" style="width: 50%;"></div>
+        <div class="relative h-2.5 rounded-full overflow-hidden bg-gradient-to-r from-emerald-400 via-indigo-500 to-rose-500">
+          <div id="rating-modal-bar-mask" class="absolute inset-y-0 right-0 bg-slate-200 transition-all" style="width: 50%"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+          <div class="rounded-xl bg-white border border-slate-200/70 p-2">
+            <div class="text-[10px] text-slate-400">已知提示</div>
+            <div id="rating-modal-clues" class="text-xs font-bold text-slate-800 mt-1">-- / 81</div>
           </div>
-          <div class="flex justify-between text-[10px] text-slate-400 font-medium px-0.5">
-            <span>简单 ≤800</span>
-            <span>中等 ≤1000</span>
-            <span>困难 ≤1600</span>
-            <span>专家 ≤1800</span>
-            <span>骨灰 &gt;1800</span>
+          <div class="rounded-xl bg-white border border-slate-200/70 p-2">
+            <div class="text-[10px] text-slate-400">最高技巧</div>
+            <div id="rating-modal-max-tech" class="text-xs font-bold text-indigo-700 mt-1 truncate">--</div>
+          </div>
+          <div class="rounded-xl bg-white border border-slate-200/70 p-2">
+            <div class="text-[10px] text-slate-400">解唯一性</div>
+            <div id="rating-modal-uniqueness" class="text-xs font-bold text-emerald-700 mt-1">唯一解</div>
           </div>
         </div>
       </div>
 
-      <!-- 核心指标卡 -->
-      <div class="grid grid-cols-3 gap-2 text-center">
-        <div class="bg-white rounded-xl border border-slate-200/80 p-2.5">
-          <div class="text-[10px] text-slate-400">已知提示数</div>
-          <div id="rating-modal-clues" class="text-sm font-bold text-slate-800 mt-0.5">-- / 81</div>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200/80 p-2.5">
-          <div class="text-[10px] text-slate-400">最高核心技巧</div>
-          <div id="rating-modal-max-tech" class="text-xs font-bold text-indigo-700 mt-1 truncate">--</div>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200/80 p-2.5">
-          <div class="text-[10px] text-slate-400">盘面解性质</div>
-          <div id="rating-modal-uniqueness" class="text-xs font-bold text-emerald-700 mt-1">唯一解</div>
-        </div>
-      </div>
-
-      <!-- 模拟求解所需技巧统计 -->
       <div class="space-y-2">
-        <div class="text-xs font-semibold text-slate-700 flex items-center justify-between">
-          <span>模拟逻辑求解技巧分布</span>
-          <span id="rating-modal-total-steps" class="text-[11px] font-normal text-slate-400">共 0 步</span>
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-700">模拟人类解题技巧分布</span>
+          <span id="rating-modal-total-steps" class="font-mono text-slate-500">共 0 步</span>
         </div>
-        <div id="rating-modal-tech-list" class="space-y-1.5 max-h-44 overflow-y-auto pr-1 hint-scroll"></div>
-      </div>
-
-      <!-- 评分标准说明 -->
-      <div class="rounded-xl bg-indigo-50/60 border border-indigo-100 px-3 py-2 text-[11px] text-slate-600 leading-relaxed">
-        <span class="font-semibold text-indigo-800">HoDoKu 权威评分标准：</span>
-        按模拟人类解题路径逐步骤累加技巧分值（满区/唯一余数 4、摒除 14、区块 50、数对 60–70、三数组 80–100、鱼/翼型 130–180、强弱链 260–320、强制链 500+，上不封顶），并结合最高所需技巧与总分评定：≤800 简单 · ≤1,000 中等 · ≤1,600 困难 · ≤1,800 专家 · &gt;1,800 骨灰（≥3,000 为噩梦级，世界级难题可达上万分）。
+        <div id="rating-modal-tech-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-1 hint-scroll"></div>
       </div>
     </div>
   </div>
 
-  <!-- 胜利成绩单弹窗 -->
-  <div id="victory-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border border-slate-100 animate-pop">
-      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
-        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+  <!-- 通关胜利成绩单弹窗 -->
+  <div id="victory-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 animate-pop text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-sm">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       </div>
-      <h2 class="text-2xl font-bold text-slate-800 mb-1">恭喜通关！</h2>
-      <p class="text-sm text-slate-500 mb-5">81 格数字全部严丝合缝，逻辑推理大获全胜。</p>
-
-      <div class="grid grid-cols-2 gap-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 mb-6 text-left">
-        <div class="bg-white p-2.5 rounded-xl border border-slate-100">
-          <div class="text-[11px] text-slate-400">难度 / 模式</div>
-          <div id="modal-diff" class="font-bold text-slate-800 text-sm mt-0.5">简单</div>
+      <div>
+        <h2 class="text-xl font-bold text-slate-800">恭喜通关！</h2>
+        <p class="text-xs text-slate-500 mt-0.5">全部 81 格已完美验证无误</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-left">
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3">
+          <div class="text-[11px] text-slate-400">难度 / 评分</div>
+          <div id="modal-diff" class="text-xs font-bold text-slate-800 mt-0.5">简单</div>
         </div>
-        <div class="bg-white p-2.5 rounded-xl border border-slate-100">
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3">
           <div class="text-[11px] text-slate-400">通关用时</div>
-          <div id="modal-time" class="font-bold text-indigo-700 font-mono text-sm mt-0.5">00:00</div>
+          <div id="modal-time" class="text-sm font-bold font-mono text-indigo-700 mt-0.5">00:00</div>
         </div>
-        <div class="bg-white p-2.5 rounded-xl border border-slate-100">
-          <div class="text-[11px] text-slate-400">提示次数</div>
-          <div id="modal-hints" class="font-bold text-amber-600 text-sm mt-0.5">0 次</div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3">
+          <div class="text-[11px] text-slate-400">智能提示</div>
+          <div id="modal-hints" class="text-xs font-bold text-slate-800 mt-0.5">0 次</div>
         </div>
-        <div class="bg-white p-2.5 rounded-xl border border-slate-100">
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3">
           <div class="text-[11px] text-slate-400">失误次数</div>
-          <div id="modal-mistakes-checks" class="font-bold text-slate-800 text-sm mt-0.5">0 次</div>
+          <div id="modal-mistakes-checks" class="text-xs font-bold text-rose-600 mt-0.5">0 次</div>
         </div>
       </div>
-
-      <div class="flex gap-2.5">
-        <button id="modal-new-game" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-700 hover:bg-indigo-800 active:scale-95 text-white font-semibold text-sm shadow-sm transition-all">
-          再来一局
-        </button>
-        <button id="modal-share" type="button" class="py-2.5 px-3.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 active:scale-95 text-sky-700 font-semibold text-sm transition-all">
-          分享
-        </button>
-        <button id="modal-close" type="button" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-medium text-sm transition-all">
-          查看盘面
-        </button>
+      <div class="flex gap-2 pt-1">
+        <button id="modal-new-game" type="button" class="flex-1 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">再来一局</button>
+        <button id="modal-share" type="button" class="py-2.5 px-3.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">分享成果</button>
+        <button id="modal-close" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs sm:text-sm font-medium transition-all">关闭</button>
       </div>
     </div>
   </div>
 
-  <!-- 存档与读档管理弹窗（三重双保险：浏览器自动持久 + 存档码一键复制粘贴 + 本地 .json 文件导出导入） -->
+  <!-- 存档与读档管理弹窗 -->
   <div id="save-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-100 animate-pop space-y-4 max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-100 animate-pop space-y-4 max-h-[90vh] overflow-y-auto hint-scroll">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-          </div>
-          <div>
-            <h2 class="text-base font-bold text-slate-800">游戏存档与进度恢复</h2>
-            <p id="save-storage-env-tip" class="text-[11px] text-slate-500">正在检测浏览器存储环境...</p>
-          </div>
+        <div>
+          <h2 class="text-base font-bold text-slate-800">存档与读档管理</h2>
+          <p id="save-storage-env-tip" class="text-[11px] text-slate-500">自动存档 + 便携存档码 + 本地文件三重保障</p>
         </div>
-        <button id="btn-save-modal-close" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all">
+        <button id="btn-save-modal-close" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <!-- 沙盒环境限制提示卡（仅当浏览器禁用 localStorage 时自动展示） -->
-      <div id="save-sandbox-notice" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 leading-relaxed space-y-1">
-        <div class="font-bold flex items-center gap-1.5">
-          <span>⚠️ 检测到当前处于隔离预览环境</span>
-        </div>
-        <p>浏览器安全策略限制了跨关闭页面的本地存储，同页刷新可自动恢复；如需彻底关闭网页后下次继续完成，请使用下方<strong>「复制存档码」</strong>或<strong>「下载存档文件」</strong>保存，下次打开粘贴或导入即可 100% 还原全部填数、笔记与强弱链！</p>
+      <div id="save-sandbox-notice" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900 leading-relaxed">
+        当前处于受限预览窗口，关闭页面后本地存储可能被清空，建议使用下方「复制存档码」或「导出 .json 文件」长久备份。
       </div>
 
-      <!-- 1. 浏览器内建多槽位存档列表 -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-700">浏览器暂存槽位（同源自动保存）</span>
-          <button id="btn-manual-save-slot" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-all">
-            立即保存当前进度
-          </button>
+          <span class="text-xs font-semibold text-slate-700">浏览器暂存槽位</span>
+          <button id="btn-manual-save-slot" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-xs transition-all">立即保存当前局</button>
         </div>
         <div id="save-slots-list" class="space-y-1.5 max-h-40 overflow-y-auto pr-1 hint-scroll"></div>
       </div>
 
-      <!-- 2. 便携存档码（不受任何沙盒/无痕模式限制，完整包含题面、笔记、双图层强弱链与用时） -->
-      <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-slate-800">便携存档码（防丢失双保险）</span>
-          <button id="btn-copy-save-code" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold shadow-xs transition-all">
-            生成并复制存档码
-          </button>
+      <div class="space-y-2 pt-2 border-t border-slate-100">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-700">跨设备便携存档码 / 文件</span>
+          <button id="btn-copy-save-code" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-semibold transition-all">生成并复制存档码</button>
         </div>
-        <textarea id="save-code-textarea" rows="3" placeholder="点击上方「生成并复制存档码」可导出当前进度；或将之前保存的存档码粘贴到此处后点击「读取存档码」恢复..." class="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-[11px] font-mono text-slate-700 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <button id="btn-export-save-file" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-medium transition-all">
-              下载 .json 文件
-            </button>
-            <button id="btn-import-save-file" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-medium transition-all">
-              导入文件
-            </button>
-            <input type="file" id="save-file-input" accept=".json,application/json,text/plain" class="hidden" />
-          </div>
-          <button id="btn-load-save-code" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-xs transition-all">
-            读取存档码恢复
-          </button>
+        <textarea id="save-code-textarea" rows="3" spellcheck="false" placeholder="粘贴 SUDOKU2:... 存档码后点击下方「读取存档码」即可还原" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-mono text-slate-700 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+        <input type="file" id="save-file-input" accept=".json,application/json,text/plain" class="hidden" />
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-load-save-code" type="button" class="py-2 px-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold transition-all">读取存档码</button>
+          <button id="btn-export-save-file" type="button" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all">导出文件</button>
+          <button id="btn-import-save-file" type="button" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all">导入文件</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 分享题目与盘面弹窗（支持原始题目 / 当前盘面，输出连续数字串或高清分享图片） -->
-  <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl border border-slate-100 animate-pop space-y-4 max-h-[92vh] overflow-y-auto hint-scroll">
+  <!-- 分享数独（连续数字串 + 高清 PNG 卡片）弹窗 -->
+  <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-100 animate-pop space-y-3.5 max-h-[92vh] overflow-y-auto hint-scroll">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-          </div>
-          <div>
-            <h2 class="text-base font-bold text-slate-800">分享数独</h2>
-            <p id="share-modal-subtitle" class="text-[11px] text-slate-500">支持导出 81 位连续数字串或高清数独图片卡片</p>
-          </div>
+        <div>
+          <h2 class="text-base font-bold text-slate-800">分享数独</h2>
+          <p id="share-modal-subtitle" class="text-[11px] text-slate-500">支持 81 位连续数字串与高清无水印 PNG 卡片</p>
         </div>
         <button id="btn-share-modal-close" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <!-- 分享内容切换：完整原始题目 vs 当前盘面进度 -->
-      <div id="share-scope-group" class="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 gap-1">
-        <button id="btn-share-scope-original" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm">
-          完整原始题目
-        </button>
-        <button id="btn-share-scope-current" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
-          当前盘面进度
-        </button>
+      <div class="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 gap-1">
+        <button id="btn-share-scope-original" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm">完整原始题目</button>
+        <button id="btn-share-scope-current" type="button" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">当前盘面进度</button>
       </div>
 
-      <!-- 1. 连续数字串分享区 -->
-      <div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3.5 space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <span class="text-xs font-bold text-slate-800">81 位连续数字串</span>
-            <span id="share-string-meta" class="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-medium text-slate-500">已知 0 格</span>
-          </div>
-          <div class="inline-flex items-center rounded-lg bg-slate-200/75 p-0.5 text-[11px] gap-0.5">
-            <button id="btn-share-char-0" type="button" class="px-2 py-0.5 rounded-md font-semibold bg-white text-indigo-700 shadow-xs transition-all">空格用 0</button>
-            <button id="btn-share-char-dot" type="button" class="px-2 py-0.5 rounded-md font-medium text-slate-600 hover:text-slate-900 transition-all">空格用 .</button>
+      <!-- 81 位连续数字串分享区 -->
+      <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span id="share-string-meta" class="font-semibold text-slate-700">原始已知 -- 格</span>
+          <div class="inline-flex items-center rounded-lg bg-slate-200/80 p-0.5 gap-0.5">
+            <button id="btn-share-char-0" type="button" class="px-2 py-0.5 rounded-md font-semibold bg-white text-indigo-700 shadow-xs transition-all">0 代表空</button>
+            <button id="btn-share-char-dot" type="button" class="px-2 py-0.5 rounded-md font-medium text-slate-600 hover:text-slate-900 transition-all">. 代表空</button>
           </div>
         </div>
-
-        <textarea id="share-digit-string" readonly rows="2" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-800 tracking-wider leading-relaxed focus:outline-none focus:border-indigo-500 resize-none select-all"></textarea>
-
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btn-copy-share-string" type="button" class="py-2 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all flex items-center justify-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-            <span>复制数字串</span>
-          </button>
-          <button id="btn-copy-share-text" type="button" class="py-2 px-3 rounded-xl bg-white hover:bg-indigo-50 active:scale-95 border border-indigo-200 text-indigo-700 text-xs font-semibold transition-all flex items-center justify-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
-            <span>复制带分文案</span>
-          </button>
+        <textarea id="share-digit-string" readonly rows="2" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-mono text-slate-700 resize-none focus:outline-none"></textarea>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-copy-share-string" type="button" class="py-1.5 px-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold transition-all">复制 81 位串</button>
+          <button id="btn-copy-share-text" type="button" class="py-1.5 px-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold transition-all">复制带评分文案</button>
         </div>
       </div>
 
-      <!-- 2. 高清图片分享区 -->
-      <div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3.5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold text-slate-800">高清分享图片预览</span>
-          <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
-            <label class="inline-flex items-center gap-1 cursor-pointer select-none">
-              <input type="checkbox" id="share-opt-meta" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" checked>
-              <span>难度评分</span>
-            </label>
-            <label class="inline-flex items-center gap-1 cursor-pointer select-none">
-              <input type="checkbox" id="share-opt-digit-string" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-              <span>底部数字串</span>
-            </label>
-            <label class="inline-flex items-center gap-1 cursor-pointer select-none">
-              <input type="checkbox" id="share-opt-date" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" checked>
-              <span>日期</span>
-            </label>
-            <label class="inline-flex items-center gap-1 cursor-pointer select-none">
-              <input type="checkbox" id="share-opt-time" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" checked>
-              <span>时间</span>
-            </label>
-            <label id="share-opt-notes-wrap" class="inline-flex items-center gap-1 cursor-pointer select-none">
-              <input type="checkbox" id="share-opt-notes" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" checked>
-              <span>候选数</span>
-            </label>
-            <label id="share-opt-drawings-wrap" class="inline-flex items-center gap-1 cursor-pointer select-none">
-              <input type="checkbox" id="share-opt-drawings" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-              <span>画图标注</span>
-            </label>
-          </div>
+      <!-- 高清图片导出选项与预览 -->
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-700">
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input id="share-opt-meta" type="checkbox" checked class="rounded text-indigo-600"><span>难度评分</span></label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input id="share-opt-date" type="checkbox" checked class="rounded text-indigo-600"><span>日期</span></label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input id="share-opt-time" type="checkbox" checked class="rounded text-indigo-600"><span>时间</span></label>
+          <label class="inline-flex items-center gap-1 cursor-pointer"><input id="share-opt-digit-string" type="checkbox" class="rounded text-indigo-600"><span>底部数字串</span></label>
+          <label id="share-opt-notes-wrap" class="inline-flex items-center gap-1 cursor-pointer"><input id="share-opt-notes" type="checkbox" checked class="rounded text-indigo-600"><span>候选笔记</span></label>
+          <label id="share-opt-drawings-wrap" class="inline-flex items-center gap-1 cursor-pointer"><input id="share-opt-drawings" type="checkbox" class="rounded text-indigo-600"><span>强弱链标注</span></label>
         </div>
 
-        <div class="rounded-2xl bg-slate-200/60 border border-slate-200 p-2.5 flex items-center justify-center">
-          <img id="share-preview-img" alt="数独分享图片预览" class="w-full max-w-[300px] h-auto rounded-xl shadow-md border border-slate-200/80 bg-white" />
+        <div class="rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center p-2">
+          <img id="share-preview-img" alt="数独高清分享预览图" class="max-h-64 w-auto rounded-xl shadow-sm" />
         </div>
 
-        <div class="flex flex-wrap gap-2">
-          <button id="btn-download-share-img" type="button" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all flex items-center justify-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            <span>下载 PNG 图片</span>
-          </button>
-          <button id="btn-copy-share-img" type="button" class="py-2 px-3 rounded-xl bg-white hover:bg-slate-100 active:scale-95 border border-slate-300 text-slate-700 text-xs font-semibold transition-all flex items-center justify-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-            <span>复制图片</span>
-          </button>
-          <button id="btn-native-share-img" type="button" class="hidden py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all items-center justify-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-            <span>系统分享</span>
-          </button>
+        <div class="flex flex-wrap gap-1.5">
+          <button id="btn-download-share-img" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">下载 PNG 图片</button>
+          <button id="btn-copy-share-img" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition-all">复制图片</button>
+          <button id="btn-native-share-img" type="button" class="hidden py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition-all items-center justify-center">系统分享</button>
         </div>
-
-        <p class="text-[11px] text-slate-400 text-center">
-          小提示：也可直接在预览图上右键（手机端长按）保存或发送给好友；数字串可在「自定义」模式中一键粘贴导入。
-        </p>
       </div>
     </div>
   </div>
 
   <script>
-    'use strict';
-
     /**
-     * 多通道容错存储适配器（自动在 localStorage -> sessionStorage -> window.name 之间无缝降级，彻底防止沙盒环境报错丢档）
+     * 多通道容错存储适配器（localStorage -> sessionStorage -> window.name -> 内存降级）
+     * 确保在受限沙盒、无痕模式或独立托管环境下均稳定读写不报错
      */
     class SafeStorage {
       static init() {
-        if (this._inited) return;
-        this._inited = true;
-        this._mode = 'memory';
+        if (this._ready) return;
         this._mem = {};
+        this._mode = 'memory';
 
-        const testStorage = (st) => {
-          try {
+        try {
+          const ls = window.localStorage;
+          if (ls) {
             const k = '__sudoku_probe__';
-            st.setItem(k, '1');
-            const ok = st.getItem(k) === '1';
-            st.removeItem(k);
-            return ok;
-          } catch (e) {
-            return false;
-          }
-        };
-
-        if (typeof window !== 'undefined') {
-          let localStore = null;
-          let sessionStore = null;
-          try {
-            localStore = window.localStorage;
-          } catch (e) {
-            localStore = null;
-          }
-          try {
-            sessionStore = window.sessionStorage;
-          } catch (e) {
-            sessionStore = null;
-          }
-
-          if (localStore && testStorage(localStore)) {
+            ls.setItem(k, '1');
+            ls.removeItem(k);
+            this._store = ls;
             this._mode = 'local';
-            this._store = localStore;
-          } else if (sessionStore && testStorage(sessionStore)) {
+            this._ready = true;
+            return;
+          }
+        } catch (e) {
+          // 忽略沙盒 SecurityError 或配额异常
+        }
+
+        try {
+          const ss = window.sessionStorage;
+          if (ss) {
+            const k = '__sudoku_probe__';
+            ss.setItem(k, '1');
+            ss.removeItem(k);
+            this._store = ss;
             this._mode = 'session';
-            this._store = sessionStore;
-          } else {
-            this._mode = 'windowname';
-            this._loadWindowName();
-          }
-        }
-      }
-
-      static _loadWindowName() {
-        try {
-          if (typeof window !== 'undefined' && typeof window.name === 'string' && window.name.startsWith('SUDOKU_STATE:')) {
-            this._mem = JSON.parse(window.name.slice('SUDOKU_STATE:'.length)) || {};
+            this._ready = true;
+            return;
           }
         } catch (e) {
-          this._mem = {};
+          // 忽略异常
         }
-      }
 
-      static _flushWindowName() {
         try {
-          if (typeof window !== 'undefined') {
-            window.name = 'SUDOKU_STATE:' + JSON.stringify(this._mem);
+          if (typeof window.name === 'string' && window.name.startsWith('SUDOKU_STATE:')) {
+            const parsed = JSON.parse(window.name.slice('SUDOKU_STATE:'.length));
+            if (parsed && typeof parsed === 'object') this._mem = parsed;
           }
+          this._mode = 'winname';
         } catch (e) {
-          // 忽略超限异常
+          this._mode = 'memory';
         }
+        this._ready = true;
       }
 
       static getMode() {
@@ -1669,58 +1663,86 @@
       }
 
       static isPersistentAcrossClose() {
-        return this.getMode() === 'local';
+        this.init();
+        return this._mode === 'local';
       }
 
       static getItem(key) {
         this.init();
         try {
-          if (this._mode === 'local' || this._mode === 'session') {
-            return this._store.getItem(key);
-          }
-          return Object.prototype.hasOwnProperty.call(this._mem, key) ? this._mem[key] : null;
+          if (this._store) return this._store.getItem(key);
         } catch (e) {
-          return Object.prototype.hasOwnProperty.call(this._mem, key) ? this._mem[key] : null;
+          // 回退内存
         }
+        return Object.prototype.hasOwnProperty.call(this._mem, key) ? this._mem[key] : null;
       }
 
       static setItem(key, value) {
         this.init();
-        this._mem[key] = value;
+        const strVal = String(value);
         try {
-          if (this._mode === 'local' || this._mode === 'session') {
-            this._store.setItem(key, value);
-            return true;
+          if (this._store) {
+            this._store.setItem(key, strVal);
+            return;
           }
         } catch (e) {
-          // 若 localStorage/sessionStorage 写入失败，自动回退至 window.name
+          // 回退内存/window.name
         }
-        this._flushWindowName();
-        return true;
+        this._mem[key] = strVal;
+        if (this._mode === 'winname') {
+          try {
+            window.name = 'SUDOKU_STATE:' + JSON.stringify(this._mem);
+          } catch (e) {
+            // 忽略异常
+          }
+        }
       }
 
       static removeItem(key) {
         this.init();
-        delete this._mem[key];
         try {
-          if (this._mode === 'local' || this._mode === 'session') {
-            this._store.removeItem(key);
-          }
+          if (this._store) this._store.removeItem(key);
         } catch (e) {
           // 忽略异常
         }
-        if (this._mode === 'windowname') {
-          this._flushWindowName();
+        delete this._mem[key];
+        if (this._mode === 'winname') {
+          try {
+            window.name = 'SUDOKU_STATE:' + JSON.stringify(this._mem);
+          } catch (e) {
+            // 忽略异常
+          }
         }
       }
     }
 
+    const AI_STORAGE_KEY_API = 'sudoku_master_gemini_api_key_v1';
+    const AI_STORAGE_KEY_MODEL = 'sudoku_master_gemini_model_v1';
+    const AI_DEFAULT_MODEL = 'gemini-3.8-flash';
+
+    function getSavedGeminiApiKey() {
+      return String(SafeStorage.getItem(AI_STORAGE_KEY_API) || '').trim();
+    }
+
+    function getSavedGeminiModel() {
+      const m = String(SafeStorage.getItem(AI_STORAGE_KEY_MODEL) || '').trim();
+      return m || AI_DEFAULT_MODEL;
+    }
+
     /**
-     * 调用 Gemini API（带指数退避重试，支持拍照识题与 AI 深度逻辑讲解）
+     * 调用 Gemini API（从本机浏览器本地读取可选密钥与最新稳定模型，带指数退避重试）
      */
-    async function callGeminiWithBackoff(payload, maxRetries = 4) {
-      const apiKey = '';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+    async function callGeminiWithBackoff(payload, maxRetries = 3, overrides = {}) {
+      const apiKey = String(overrides.apiKey !== undefined ? overrides.apiKey : getSavedGeminiApiKey()).trim();
+      const model = String(overrides.model || getSavedGeminiModel() || AI_DEFAULT_MODEL).trim();
+
+      if (!apiKey) {
+        const err = new Error('尚未配置 Gemini API 密钥');
+        err.code = 'NO_API_KEY';
+        throw err;
+      }
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       let lastError = null;
 
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -1733,10 +1755,19 @@
 
           if (!response.ok) {
             const errText = await response.text().catch(() => '');
+            if (response.status === 400 || response.status === 401 || response.status === 403) {
+              throw new Error(`API 密钥无效或无访问权限（HTTP ${response.status}），请在「AI 设置」中检查密钥`);
+            }
+            if (response.status === 404) {
+              throw new Error(`模型 ${model} 当前不可用（HTTP 404），请在「AI 设置」中切换其他模型`);
+            }
             if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
               const delay = Math.pow(2, attempt) * 1000;
               await new Promise((resolve) => setTimeout(resolve, delay));
               continue;
+            }
+            if (response.status === 429) {
+              throw new Error('免费层请求频率受限（HTTP 429），请稍等十几秒后再试');
             }
             throw new Error(`HTTP ${response.status}${errText ? `: ${errText.slice(0, 120)}` : ''}`);
           }
@@ -1744,6 +1775,9 @@
           return await response.json();
         } catch (err) {
           lastError = err;
+          if (err.code === 'NO_API_KEY' || (err.message && /HTTP 40[0134]/.test(err.message))) {
+            throw err;
+          }
           if (attempt < maxRetries) {
             const delay = Math.pow(2, attempt) * 1000;
             await new Promise((resolve) => setTimeout(resolve, delay));
@@ -1751,6 +1785,732 @@
         }
       }
       throw lastError || new Error('网络请求失败');
+    }
+
+    /**
+     * 纯前端免密钥本地数独识图引擎（透视拉正 + 自适应二值化 + 连通域去线 + Tesseract.js / 内置多字体模板双引擎）
+     */
+    class LocalSudokuOCR {
+      /**
+       * 求解单位正方形 [0,1]^2 到任意凸四边形 (TL, TR, BR, BL) 的精确单应性投影参数
+       */
+      static computeProjectiveCoeffs(quad) {
+        const [p0, p1, p2, p3] = quad;
+        const x0 = p0.x, y0 = p0.y;
+        const x1 = p1.x, y1 = p1.y;
+        const x2 = p2.x, y2 = p2.y;
+        const x3 = p3.x, y3 = p3.y;
+
+        const dx1 = x1 - x2;
+        const dx2 = x3 - x2;
+        const dx3 = x0 - x1 + x2 - x3;
+        const dy1 = y1 - y2;
+        const dy2 = y3 - y2;
+        const dy3 = y0 - y1 + y2 - y3;
+        const det = dx1 * dy2 - dx2 * dy1;
+
+        if (Math.abs(det) < 1e-8) {
+          return { bilinear: true, x0, y0, x1, y1, x2, y2, x3, y3 };
+        }
+        const g = (dx3 * dy2 - dx2 * dy3) / det;
+        const h = (dx1 * dy3 - dx3 * dy1) / det;
+        return {
+          bilinear: false,
+          a: x1 - x0 + g * x1,
+          b: x3 - x0 + h * x3,
+          c: x0,
+          d: y1 - y0 + g * y1,
+          e: y3 - y0 + h * y3,
+          f: y0,
+          g,
+          h
+        };
+      }
+
+      static projectPoint(coeffs, u, v) {
+        if (coeffs.bilinear) {
+          const omU = 1 - u;
+          const omV = 1 - v;
+          return {
+            x: omU * omV * coeffs.x0 + u * omV * coeffs.x1 + u * v * coeffs.x2 + omU * v * coeffs.x3,
+            y: omU * omV * coeffs.y0 + u * omV * coeffs.y1 + u * v * coeffs.y2 + omU * v * coeffs.y3
+          };
+        }
+        const denom = coeffs.g * u + coeffs.h * v + 1;
+        return {
+          x: (coeffs.a * u + coeffs.b * v + coeffs.c) / denom,
+          y: (coeffs.d * u + coeffs.e * v + coeffs.f) / denom
+        };
+      }
+
+      /**
+       * 默认居中正方形初始框（基于图片宽高比给出合适留白）
+       */
+      static getDefaultQuad(imgW, imgH) {
+        const w = Math.max(1, imgW || 1);
+        const h = Math.max(1, imgH || 1);
+        const side = Math.min(w, h) * 0.88;
+        const nx = side / w;
+        const ny = side / h;
+        const x0 = Math.max(0.02, (1 - nx) / 2);
+        const y0 = Math.max(0.02, (1 - ny) / 2);
+        const x1 = Math.min(0.98, 1 - x0);
+        const y1 = Math.min(0.98, 1 - y0);
+        return [
+          { x: x0, y: y0 },
+          { x: x1, y: y0 },
+          { x: x1, y: y1 },
+          { x: x0, y: y1 }
+        ];
+      }
+
+      /**
+       * 自动检测图片中数独棋盘大致外边框（基于梯度边缘密度投影，适用于屏幕截图与清晰正面照片）
+       */
+      static detectInitialBoardQuad(img) {
+        try {
+          const origW = img.naturalWidth || img.width || 1;
+          const origH = img.naturalHeight || img.height || 1;
+          const scale = Math.min(1, 260 / Math.max(origW, origH));
+          const w = Math.max(32, Math.round(origW * scale));
+          const h = Math.max(32, Math.round(origH * scale));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, w, h);
+          const data = ctx.getImageData(0, 0, w, h).data;
+
+          const gray = new Float32Array(w * h);
+          for (let i = 0; i < w * h; i++) {
+            const p = i * 4;
+            gray[i] = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+          }
+
+          // 计算水平与垂直边缘强度投影（棋盘外框及内部 8 条线会产生明显高梯度响应）
+          const rowScore = new Float32Array(h);
+          const colScore = new Float32Array(w);
+          for (let y = 1; y < h - 1; y++) {
+            for (let x = 1; x < w - 1; x++) {
+              const gx = Math.abs(gray[y * w + (x + 1)] - gray[y * w + (x - 1)]);
+              const gy = Math.abs(gray[(y + 1) * w + x] - gray[(y - 1) * w + x]);
+              if (gy > 26) rowScore[y] += gy;
+              if (gx > 26) colScore[x] += gx;
+            }
+          }
+
+          let maxR = 0;
+          let maxC = 0;
+          for (let y = 0; y < h; y++) if (rowScore[y] > maxR) maxR = rowScore[y];
+          for (let x = 0; x < w; x++) if (colScore[x] > maxC) maxC = colScore[x];
+          if (maxR < 200 || maxC < 200) return this.getDefaultQuad(origW, origH);
+
+          const rThresh = maxR * 0.24;
+          const cThresh = maxC * 0.24;
+          let top = 0, bottom = h - 1, left = 0, right = w - 1;
+          while (top < h - 1 && rowScore[top] < rThresh) top++;
+          while (bottom > top && rowScore[bottom] < rThresh) bottom--;
+          while (left < w - 1 && colScore[left] < cThresh) left++;
+          while (right > left && colScore[right] < cThresh) right--;
+
+          const bw = (right - left) / w;
+          const bh = (bottom - top) / h;
+          const realAspect = ((right - left) / scale) / Math.max(1, (bottom - top) / scale);
+
+          if (bw >= 0.35 && bh >= 0.35 && realAspect >= 0.72 && realAspect <= 1.38) {
+            return [
+              { x: left / w, y: top / h },
+              { x: right / w, y: top / h },
+              { x: right / w, y: bottom / h },
+              { x: left / w, y: bottom / h }
+            ];
+          }
+        } catch (err) {
+          // 忽略检测异常，回退默认居中框
+        }
+        return this.getDefaultQuad(img.naturalWidth || img.width, img.naturalHeight || img.height);
+      }
+
+      /**
+       * 将用户框选的任意四边形通过单应性透视变换 + 双线性采样拉正为 540×540 正方形棋盘
+       */
+      static warpBoardFromQuad(img, quad, outSize = 540) {
+        const srcW = img.naturalWidth || img.width;
+        const srcH = img.naturalHeight || img.height;
+        const srcCanvas = document.createElement('canvas');
+        srcCanvas.width = srcW;
+        srcCanvas.height = srcH;
+        const sCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+        sCtx.drawImage(img, 0, 0, srcW, srcH);
+        const srcData = sCtx.getImageData(0, 0, srcW, srcH).data;
+
+        const pxQuad = quad.map((pt) => ({ x: pt.x * (srcW - 1), y: pt.y * (srcH - 1) }));
+        const coeffs = this.computeProjectiveCoeffs(pxQuad);
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = outSize;
+        outCanvas.height = outSize;
+        const oCtx = outCanvas.getContext('2d', { willReadFrequently: true });
+        const outImg = oCtx.createImageData(outSize, outSize);
+        const dst = outImg.data;
+        const denom = Math.max(1, outSize - 1);
+
+        for (let y = 0; y < outSize; y++) {
+          const v = y / denom;
+          for (let x = 0; x < outSize; x++) {
+            const u = x / denom;
+            const sp = this.projectPoint(coeffs, u, v);
+            const sx = Math.max(0, Math.min(srcW - 1.001, sp.x));
+            const sy = Math.max(0, Math.min(srcH - 1.001, sp.y));
+            const x0 = sx | 0;
+            const y0 = sy | 0;
+            const fx = sx - x0;
+            const fy = sy - y0;
+            const x1 = Math.min(srcW - 1, x0 + 1);
+            const y1 = Math.min(srcH - 1, y0 + 1);
+
+            const i00 = (y0 * srcW + x0) * 4;
+            const i10 = (y0 * srcW + x1) * 4;
+            const i01 = (y1 * srcW + x0) * 4;
+            const i11 = (y1 * srcW + x1) * 4;
+
+            const w00 = (1 - fx) * (1 - fy);
+            const w10 = fx * (1 - fy);
+            const w01 = (1 - fx) * fy;
+            const w11 = fx * fy;
+
+            const di = (y * outSize + x) * 4;
+            dst[di]     = (srcData[i00]     * w00 + srcData[i10]     * w10 + srcData[i01]     * w01 + srcData[i11]     * w11) | 0;
+            dst[di + 1] = (srcData[i00 + 1] * w00 + srcData[i10 + 1] * w10 + srcData[i01 + 1] * w01 + srcData[i11 + 1] * w11) | 0;
+            dst[di + 2] = (srcData[i00 + 2] * w00 + srcData[i10 + 2] * w10 + srcData[i01 + 2] * w01 + srcData[i11 + 2] * w11) | 0;
+            dst[di + 3] = 255;
+          }
+        }
+
+        oCtx.putImageData(outImg, 0, 0);
+        return outCanvas;
+      }
+
+      /**
+       * 提取单个 60×60 格子中的主数字：自适应阈值二值化 + 连通域去除边框残线/噪点/草稿小字 -> 居中输出 64×64 白底黑字图
+       */
+      static extractCleanCell(boardCtx, r, c, cellSize = 60) {
+        const margin = Math.round(cellSize * 0.13);
+        const w = cellSize - margin * 2;
+        const h = cellSize - margin * 2;
+        const imgData = boardCtx.getImageData(c * cellSize + margin, r * cellSize + margin, w, h).data;
+
+        const n = w * h;
+        const gray = new Float32Array(n);
+        let minG = 255;
+        let maxG = 0;
+        let borderSum = 0;
+        let borderCnt = 0;
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            const p = idx * 4;
+            const g = 0.299 * imgData[p] + 0.587 * imgData[p + 1] + 0.114 * imgData[p + 2];
+            gray[idx] = g;
+            if (g < minG) minG = g;
+            if (g > maxG) maxG = g;
+            if (x < 2 || x >= w - 2 || y < 2 || y >= h - 2) {
+              borderSum += g;
+              borderCnt++;
+            }
+          }
+        }
+
+        // 对比度过低直接视为空格
+        if (maxG - minG < 34) return null;
+
+        const bgEst = borderSum / Math.max(1, borderCnt);
+        const isDarkBg = bgEst < 115;
+
+        // 统一规范为“浅底深字”亮度空间
+        if (isDarkBg) {
+          for (let i = 0; i < n; i++) gray[i] = 255 - gray[i];
+          const newMin = 255 - maxG;
+          const newMax = 255 - minG;
+          minG = newMin;
+          maxG = newMax;
+        }
+
+        // Otsu 自适应阈值（结合背景中值约束防止空白格阴影误报）
+        const hist = new Uint32Array(256);
+        for (let i = 0; i < n; i++) hist[Math.min(255, Math.max(0, Math.round(gray[i])))]++;
+        let sumAll = 0;
+        for (let t = 0; t < 256; t++) sumAll += t * hist[t];
+        let sumB = 0;
+        let wB = 0;
+        let maxVar = -1;
+        let otsuT = (minG + maxG) * 0.5;
+        for (let t = 0; t < 256; t++) {
+          wB += hist[t];
+          if (wB === 0) continue;
+          const wF = n - wB;
+          if (wF === 0) break;
+          sumB += t * hist[t];
+          const mB = sumB / wB;
+          const mF = (sumAll - sumB) / wF;
+          const between = wB * wF * (mB - mF) * (mB - mF);
+          if (between > maxVar) {
+            maxVar = between;
+            otsuT = t;
+          }
+        }
+
+        const bgNorm = isDarkBg ? (255 - bgEst) : bgEst;
+        const thresh = Math.min(otsuT, bgNorm - 22);
+        const bin = new Uint8Array(n);
+        let darkTotal = 0;
+        for (let i = 0; i < n; i++) {
+          if (gray[i] < thresh) {
+            bin[i] = 1;
+            darkTotal++;
+          }
+        }
+
+        if (darkTotal < 18 || darkTotal > n * 0.62) return null;
+
+        // 8-连通域提取并过滤网格残线、边角噪点与微小草稿数字
+        const visited = new Uint8Array(n);
+        const comps = [];
+        const queue = new Int32Array(n);
+
+        for (let i = 0; i < n; i++) {
+          if (!bin[i] || visited[i]) continue;
+          let head = 0;
+          let tail = 0;
+          queue[tail++] = i;
+          visited[i] = 1;
+
+          let area = 0;
+          let minX = w, maxX = 0, minY = h, maxY = 0;
+          let sumX = 0, sumY = 0;
+          const pixels = [];
+
+          while (head < tail) {
+            const cur = queue[head++];
+            const cx = cur % w;
+            const cy = (cur / w) | 0;
+            area++;
+            sumX += cx;
+            sumY += cy;
+            pixels.push(cur);
+            if (cx < minX) minX = cx;
+            if (cx > maxX) maxX = cx;
+            if (cy < minY) minY = cy;
+            if (cy > maxY) maxY = cy;
+
+            for (let dy = -1; dy <= 1; dy++) {
+              const ny = cy + dy;
+              if (ny < 0 || ny >= h) continue;
+              for (let dx = -1; dx <= 1; dx++) {
+                if (dx === 0 && dy === 0) continue;
+                const nx = cx + dx;
+                if (nx < 0 || nx >= w) continue;
+                const ni = ny * w + nx;
+                if (bin[ni] && !visited[ni]) {
+                  visited[ni] = 1;
+                  queue[tail++] = ni;
+                }
+              }
+            }
+          }
+
+          const bw = maxX - minX + 1;
+          const bh = maxY - minY + 1;
+          const cxNorm = (sumX / area) / w;
+          const cyNorm = (sumY / area) / h;
+          const touchesBorder = minX === 0 || maxX === w - 1 || minY === 0 || maxY === h - 1;
+          const isThinLine = (bw > w * 0.8 && bh < h * 0.2) || (bh > h * 0.8 && bw < w * 0.16 && touchesBorder);
+          const isCornerJunk = touchesBorder && (cxNorm < 0.16 || cxNorm > 0.84 || cyNorm < 0.16 || cyNorm > 0.84);
+
+          if (!isThinLine && !isCornerJunk && area >= 16 && bh >= h * 0.28) {
+            comps.push({ area, minX, maxX, minY, maxY, bw, bh, cxNorm, cyNorm, pixels });
+          }
+        }
+
+        if (comps.length === 0) return null;
+
+        // 选取最接近中心且面积最大的主连通域，并合并其包围盒附近属于同一数字的断笔笔画
+        comps.sort((a, b) => {
+          const scoreA = a.area * (1 - 0.55 * Math.hypot(a.cxNorm - 0.5, a.cyNorm - 0.5));
+          const scoreB = b.area * (1 - 0.55 * Math.hypot(b.cxNorm - 0.5, b.cyNorm - 0.5));
+          return scoreB - scoreA;
+        });
+
+        const main = comps[0];
+        // 主连通域需处于格子中心区域且高度足够（排除偏角落的小草稿）
+        if (main.cxNorm < 0.18 || main.cxNorm > 0.82 || main.cyNorm < 0.18 || main.cyNorm > 0.82) return null;
+        if (main.bh < h * 0.34) return null;
+
+        const keepPixels = [...main.pixels];
+        let bMinX = main.minX, bMaxX = main.maxX, bMinY = main.minY, bMaxY = main.maxY;
+        for (let k = 1; k < comps.length; k++) {
+          const cp = comps[k];
+          const nearMain = cp.maxX >= bMinX - 4 && cp.minX <= bMaxX + 4 && cp.maxY >= bMinY - 4 && cp.minY <= bMaxY + 4;
+          if (nearMain && cp.cxNorm > 0.2 && cp.cxNorm < 0.8 && cp.cyNorm > 0.2 && cp.cyNorm < 0.8) {
+            keepPixels.push(...cp.pixels);
+            if (cp.minX < bMinX) bMinX = cp.minX;
+            if (cp.maxX > bMaxX) bMaxX = cp.maxX;
+            if (cp.minY < bMinY) bMinY = cp.minY;
+            if (cp.maxY > bMaxY) bMaxY = cp.maxY;
+          }
+        }
+
+        const digitW = bMaxX - bMinX + 1;
+        const digitH = bMaxY - bMinY + 1;
+        if (digitH < h * 0.34 || digitW > w * 0.92) return null;
+
+        // 输出 64×64 白底黑字居中画布供 Tesseract 与模板匹配器识别
+        const rawCanvas = document.createElement('canvas');
+        rawCanvas.width = digitW;
+        rawCanvas.height = digitH;
+        const rCtx = rawCanvas.getContext('2d');
+        const rImg = rCtx.createImageData(digitW, digitH);
+        rImg.data.fill(255);
+        for (const pIdx of keepPixels) {
+          const px = (pIdx % w) - bMinX;
+          const py = ((pIdx / w) | 0) - bMinY;
+          const oi = (py * digitW + px) * 4;
+          rImg.data[oi] = 0;
+          rImg.data[oi + 1] = 0;
+          rImg.data[oi + 2] = 0;
+          rImg.data[oi + 3] = 255;
+        }
+        rCtx.putImageData(rImg, 0, 0);
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = 64;
+        outCanvas.height = 64;
+        const oCtx = outCanvas.getContext('2d', { willReadFrequently: true });
+        oCtx.fillStyle = '#ffffff';
+        oCtx.fillRect(0, 0, 64, 64);
+        const fit = 40;
+        const sc = Math.min(fit / digitW, fit / digitH);
+        const dw = Math.max(1, Math.round(digitW * sc));
+        const dh = Math.max(1, Math.round(digitH * sc));
+        oCtx.imageSmoothingEnabled = true;
+        oCtx.drawImage(rawCanvas, Math.round((64 - dw) / 2), Math.round((64 - dh) / 2), dw, dh);
+
+        return { canvas: outCanvas, aspect: digitW / digitH };
+      }
+
+      /**
+       * 将 64×64 白底黑字数字归一化为 24×24 特征向量并统计封闭孔洞数（内置零网络模板识别器使用）
+       */
+      static extractFeature24(canvas64) {
+        const size = 24;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(canvas64, 0, 0, size, size);
+        const data = ctx.getImageData(0, 0, size, size).data;
+
+        const raw = new Float32Array(size * size);
+        const bin = new Uint8Array(size * size);
+        let minX = size, maxX = -1, minY = size, maxY = -1;
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const idx = y * size + x;
+            const v = 1 - data[idx * 4] / 255;
+            raw[idx] = v;
+            if (v > 0.35) {
+              bin[idx] = 1;
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+
+        // 轻微 3×3 平滑增强对笔画粗细与微小倾斜的宽容度
+        const vec = new Float32Array(size * size);
+        let normSq = 0;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            let sum = 0;
+            let wSum = 0;
+            for (let dy = -1; dy <= 1; dy++) {
+              const ny = y + dy;
+              if (ny < 0 || ny >= size) continue;
+              for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx;
+                if (nx < 0 || nx >= size) continue;
+                const wt = (dx === 0 && dy === 0) ? 4 : ((dx === 0 || dy === 0) ? 2 : 1);
+                sum += raw[ny * size + nx] * wt;
+                wSum += wt;
+              }
+            }
+            const val = sum / wSum;
+            vec[y * size + x] = val;
+            normSq += val * val;
+          }
+        }
+
+        // 统计封闭孔洞数（从外圈泛洪标记外部白色背景，剩余内部白色连通块即孔洞）
+        const bgVis = new Uint8Array(size * size);
+        const q = new Int32Array(size * size);
+        let head = 0, tail = 0;
+        const enqueueBg = (x, y) => {
+          const idx = y * size + x;
+          if (!bin[idx] && !bgVis[idx]) {
+            bgVis[idx] = 1;
+            q[tail++] = idx;
+          }
+        };
+        for (let i = 0; i < size; i++) {
+          enqueueBg(i, 0);
+          enqueueBg(i, size - 1);
+          enqueueBg(0, i);
+          enqueueBg(size - 1, i);
+        }
+        while (head < tail) {
+          const cur = q[head++];
+          const cx = cur % size;
+          const cy = (cur / size) | 0;
+          if (cx > 0) enqueueBg(cx - 1, cy);
+          if (cx < size - 1) enqueueBg(cx + 1, cy);
+          if (cy > 0) enqueueBg(cx, cy - 1);
+          if (cy < size - 1) enqueueBg(cx, cy + 1);
+        }
+
+        let holes = 0;
+        for (let i = 0; i < size * size; i++) {
+          if (!bin[i] && !bgVis[i]) {
+            let hHead = 0, hTail = 0;
+            q[hTail++] = i;
+            bgVis[i] = 1;
+            let holeArea = 0;
+            while (hHead < hTail) {
+              const cur = q[hHead++];
+              holeArea++;
+              const cx = cur % size;
+              const cy = (cur / size) | 0;
+              const nbrs = [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]];
+              for (const [nx, ny] of nbrs) {
+                if (nx >= 0 && nx < size && ny >= 0 && ny < size) {
+                  const ni = ny * size + nx;
+                  if (!bin[ni] && !bgVis[ni]) {
+                    bgVis[ni] = 1;
+                    q[hTail++] = ni;
+                  }
+                }
+              }
+            }
+            if (holeArea >= 3) holes++;
+          }
+        }
+
+        const aspect = (maxY >= minY && maxX >= minX) ? ((maxX - minX + 1) / (maxY - minY + 1)) : 0.65;
+        return { vec, norm: Math.sqrt(normSq) || 1, holes, aspect };
+      }
+
+      /**
+       * 预生成 6 种常见印刷体数字模板（零网络离线兜底与低置信度校对）
+       */
+      static getTemplates() {
+        if (this._templates) return this._templates;
+        const fonts = [
+          '700 42px Inter, Arial, sans-serif',
+          '500 42px Arial, Helvetica, sans-serif',
+          '700 42px Georgia, "Times New Roman", serif',
+          '600 40px "Courier New", monospace',
+          '700 42px Verdana, sans-serif',
+          '600 44px system-ui, sans-serif'
+        ];
+        const expectedHoles = { 1: [0], 2: [0], 3: [0], 4: [0, 1], 5: [0], 6: [1], 7: [0], 8: [2], 9: [1] };
+        const list = [];
+
+        for (let d = 1; d <= 9; d++) {
+          for (const font of fonts) {
+            const tmp = document.createElement('canvas');
+            tmp.width = 64;
+            tmp.height = 64;
+            const ctx = tmp.getContext('2d', { willReadFrequently: true });
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 64, 64);
+            ctx.fillStyle = '#000000';
+            ctx.font = font;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(d), 32, 34);
+
+            // 紧裁居中归一化，使其与待测格子完全同尺度对齐
+            const id = ctx.getImageData(0, 0, 64, 64).data;
+            let minX = 64, maxX = 0, minY = 64, maxY = 0;
+            for (let y = 0; y < 64; y++) {
+              for (let x = 0; x < 64; x++) {
+                if (id[(y * 64 + x) * 4] < 160) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+            if (maxX <= minX || maxY <= minY) continue;
+            const dw = maxX - minX + 1;
+            const dh = maxY - minY + 1;
+            const normC = document.createElement('canvas');
+            normC.width = 64;
+            normC.height = 64;
+            const nCtx = normC.getContext('2d');
+            nCtx.fillStyle = '#ffffff';
+            nCtx.fillRect(0, 0, 64, 64);
+            const sc = Math.min(40 / dw, 40 / dh);
+            const rw = Math.round(dw * sc);
+            const rh = Math.round(dh * sc);
+            nCtx.drawImage(tmp, minX, minY, dw, dh, Math.round((64 - rw) / 2), Math.round((64 - rh) / 2), rw, rh);
+
+            const feat = this.extractFeature24(normC);
+            list.push({ digit: d, feat, expectedHoles: expectedHoles[d] });
+          }
+        }
+
+        this._templates = list;
+        return list;
+      }
+
+      static recognizeByTemplate(canvas64) {
+        const templates = this.getTemplates();
+        const feat = this.extractFeature24(canvas64);
+        let bestDigit = 0;
+        let bestScore = -1;
+
+        for (const tpl of templates) {
+          let dot = 0;
+          const a = feat.vec;
+          const b = tpl.feat.vec;
+          for (let i = 0; i < a.length; i++) dot += a[i] * b[i];
+          let score = dot / (feat.norm * tpl.feat.norm);
+          if (tpl.expectedHoles.includes(feat.holes)) score += 0.06;
+          if (Math.abs(feat.aspect - tpl.feat.aspect) < 0.16) score += 0.03;
+          if (score > bestScore) {
+            bestScore = score;
+            bestDigit = tpl.digit;
+          }
+        }
+        return { digit: bestScore >= 0.42 ? bestDigit : 0, confidence: Math.round(Math.min(1, Math.max(0, bestScore)) * 100) };
+      }
+
+      /**
+       * 按需懒加载免费开源的浏览器端 Tesseract.js OCR 引擎（仅首次本地识图加载并自动缓存）
+       */
+      static async ensureTesseractWorker(onProgress) {
+        if (window.__sudokuTesseractWorker) return window.__sudokuTesseractWorker;
+        if (this._tesseractUnavailable) return null;
+
+        if (!window.Tesseract) {
+          if (onProgress) onProgress('首次加载免费本地 OCR 引擎（约 2~4MB，后续离线缓存）...');
+          await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            script.async = true;
+            const timer = setTimeout(() => reject(new Error('本地 OCR 脚本加载超时')), 12000);
+            script.onload = () => { clearTimeout(timer); resolve(); };
+            script.onerror = () => { clearTimeout(timer); reject(new Error('本地 OCR 脚本加载失败')); };
+            document.head.appendChild(script);
+          });
+        }
+
+        if (!window.Tesseract || typeof window.Tesseract.createWorker !== 'function') {
+          this._tesseractUnavailable = true;
+          return null;
+        }
+
+        if (onProgress) onProgress('正在初始化本地数字识别模型...');
+        const worker = await window.Tesseract.createWorker('eng');
+        await worker.setParameters({
+          tessedit_char_whitelist: '123456789',
+          tessedit_pageseg_mode: '10'
+        });
+        window.__sudokuTesseractWorker = worker;
+        return worker;
+      }
+
+      /**
+       * 执行完整的本地免费数独识图流程
+       */
+      static async recognizeFromImage(img, quad, onProgress) {
+        if (onProgress) onProgress('正在进行透视校正与 81 格切分...');
+        const warpedCanvas = this.warpBoardFromQuad(img, quad, 540);
+        const wCtx = warpedCanvas.getContext('2d', { willReadFrequently: true });
+
+        const nonEmptyCells = [];
+        for (let r = 0; r < 9; r++) {
+          for (let c = 0; c < 9; c++) {
+            const extracted = this.extractCleanCell(wCtx, r, c, 60);
+            if (extracted) {
+              nonEmptyCells.push({ r, c, ...extracted });
+            }
+          }
+        }
+
+        const grid = Array.from({ length: 9 }, () => Array(9).fill(0));
+        if (nonEmptyCells.length === 0) {
+          return { grid, clueCount: 0, engine: 'local', warpedDataUrl: warpedCanvas.toDataURL('image/jpeg', 0.85) };
+        }
+
+        let worker = null;
+        let engineLabel = 'Tesseract 本地 OCR';
+        try {
+          worker = await this.ensureTesseractWorker(onProgress);
+        } catch (err) {
+          worker = null;
+        }
+        if (!worker) {
+          engineLabel = '内置纯离线模板引擎';
+        }
+
+        let clueCount = 0;
+        for (let i = 0; i < nonEmptyCells.length; i++) {
+          const item = nonEmptyCells[i];
+          if (onProgress) {
+            onProgress(`${engineLabel}识别中 (${i + 1}/${nonEmptyCells.length})...`);
+          }
+
+          let digit = 0;
+          if (worker) {
+            try {
+              const res = await worker.recognize(item.canvas);
+              const rawText = String(res?.data?.text || '').replace(/[^1-9]/g, '');
+              const conf = Number(res?.data?.confidence) || 0;
+              if (rawText.length >= 1 && conf >= 52) {
+                digit = Number(rawText[0]);
+              }
+            } catch (e) {
+              // 单格识别异常时交由内置模板引擎兜底
+            }
+          }
+
+          if (digit === 0) {
+            const fb = this.recognizeByTemplate(item.canvas);
+            digit = fb.digit;
+          }
+
+          if (digit >= 1 && digit <= 9) {
+            grid[item.r][item.c] = digit;
+            clueCount++;
+          }
+        }
+
+        return {
+          grid,
+          clueCount,
+          engine: engineLabel,
+          warpedDataUrl: warpedCanvas.toDataURL('image/jpeg', 0.85)
+        };
+      }
     }
 
     /**
@@ -6492,9 +7252,13 @@
         // 拍照识别自定义题目状态
         this.photoDataUrl = null;
         this.photoMimeType = 'image/jpeg';
+        this.photoRecognizeMode = getSavedGeminiApiKey() ? 'ai' : 'local'; // local | ai
+        this.photoQuad = null;
+        this.photoQuadDragIdx = -1;
         this.cameraStream = null;
         this.isRecognizingPhoto = false;
         this.customRefPhotoUrl = null;
+        this.pendingAiAction = null;
 
         // 分享弹窗状态（支持原始题目 / 当前盘面，连续数字串与高清图片导出）
         this.shareScope = 'original'; // original | current
@@ -6687,6 +7451,15 @@
           photoModal: document.getElementById('photo-modal'),
           btnPhotoImport: document.getElementById('btn-photo-import'),
           btnPhotoModalClose: document.getElementById('btn-photo-modal-close'),
+          photoModalSubtitle: document.getElementById('photo-modal-subtitle'),
+          btnOpenAiSettings: document.getElementById('btn-open-ai-settings'),
+          photoAiStatusDot: document.getElementById('photo-ai-status-dot'),
+          photoAiStatusText: document.getElementById('photo-ai-status-text'),
+          btnPhotoModeLocal: document.getElementById('btn-photo-mode-local'),
+          btnPhotoModeAi: document.getElementById('btn-photo-mode-ai'),
+          photoModeAiBadge: document.getElementById('photo-mode-ai-badge'),
+          photoAiKeyTip: document.getElementById('photo-ai-key-tip'),
+          btnPhotoOpenAiSettingsInline: document.getElementById('btn-photo-open-ai-settings-inline'),
           photoFileInput: document.getElementById('photo-file-input'),
           photoGalleryInput: document.getElementById('photo-gallery-input'),
           photoDropzone: document.getElementById('photo-dropzone'),
@@ -6697,11 +7470,29 @@
           btnCameraSnap: document.getElementById('btn-camera-snap'),
           btnCameraCancel: document.getElementById('btn-camera-cancel'),
           photoPreviewArea: document.getElementById('photo-preview-area'),
+          photoCropToolbar: document.getElementById('photo-crop-toolbar'),
+          btnPhotoAutoQuad: document.getElementById('btn-photo-auto-quad'),
+          btnPhotoResetQuad: document.getElementById('btn-photo-reset-quad'),
+          photoPreviewStage: document.getElementById('photo-preview-stage'),
           photoPreviewImg: document.getElementById('photo-preview-img'),
+          photoCropOverlay: document.getElementById('photo-crop-overlay'),
           photoScanOverlay: document.getElementById('photo-scan-overlay'),
+          photoScanText: document.getElementById('photo-scan-text'),
           photoStatusMsg: document.getElementById('photo-status-msg'),
           btnStartRecognize: document.getElementById('btn-start-recognize'),
           btnPhotoReselect: document.getElementById('btn-photo-reselect'),
+          btnCopyGeminiPrompt: document.getElementById('btn-copy-gemini-prompt'),
+          aiSettingsModal: document.getElementById('ai-settings-modal'),
+          btnAiSettingsClose: document.getElementById('btn-ai-settings-close'),
+          aiSettingsContextTip: document.getElementById('ai-settings-context-tip'),
+          aiApiKeyInput: document.getElementById('ai-api-key-input'),
+          btnAiKeyToggleVis: document.getElementById('btn-ai-key-toggle-vis'),
+          aiKeyEyeIcon: document.getElementById('ai-key-eye-icon'),
+          aiModelSelect: document.getElementById('ai-model-select'),
+          aiSettingsStatus: document.getElementById('ai-settings-status'),
+          btnAiSettingsSave: document.getElementById('btn-ai-settings-save'),
+          btnAiSettingsTest: document.getElementById('btn-ai-settings-test'),
+          btnAiSettingsClear: document.getElementById('btn-ai-settings-clear'),
           refPhotoModal: document.getElementById('ref-photo-modal'),
           refPhotoLarge: document.getElementById('ref-photo-large'),
           btnRefPhotoClose: document.getElementById('btn-ref-photo-close'),
@@ -7022,7 +7813,7 @@
           });
         });
 
-        // SVG 强弱链画布指针事件
+        // SVG 强弱链画布交互监听
         if (this.dom.drawingSvg) {
           this.dom.drawingSvg.addEventListener('pointerdown', (e) => this.handleDrawPointerDown(e));
           this.dom.drawingSvg.addEventListener('pointermove', (e) => this.handleDrawPointerMove(e));
@@ -7030,26 +7821,7 @@
           this.dom.drawingSvg.addEventListener('pointercancel', () => this.cancelDrawDrag());
         }
 
-        // 实时纠错开关
-        if (this.dom.toggleRealtimeError) {
-          this.dom.toggleRealtimeError.addEventListener('change', (e) => {
-            this.realtimeError = Boolean(e.target.checked);
-            if (this.realtimeError) {
-              this.recalculateRealtimeErrors();
-            } else {
-              this.errorCells = SudokuEngine.findRuleConflicts(this.board);
-            }
-            this.renderBoard();
-            this.saveCurrentGame();
-          });
-        }
-
-        // 顶部悬浮消息提示关闭按钮
-        if (this.dom.toastClose) {
-          this.dom.toastClose.addEventListener('click', () => this.hideToast());
-        }
-
-        // 难度评分详情弹窗
+        // 题目难度评分报告弹窗
         if (this.dom.btnDifficultyScore) {
           this.dom.btnDifficultyScore.addEventListener('click', () => this.openRatingModal(this.currentRating));
         }
@@ -7065,7 +7837,24 @@
           });
         }
 
-        // 拍照识题弹窗与原图对照
+        // 实时纠错开关与悬浮提示关闭
+        if (this.dom.toggleRealtimeError) {
+          this.dom.toggleRealtimeError.addEventListener('change', (e) => {
+            this.realtimeError = Boolean(e.target.checked);
+            if (this.realtimeError) {
+              this.recalculateRealtimeErrors();
+            } else {
+              this.errorCells = SudokuEngine.findRuleConflicts(this.board);
+            }
+            this.renderBoard();
+            this.saveCurrentGame();
+          });
+        }
+        if (this.dom.toastClose) {
+          this.dom.toastClose.addEventListener('click', () => this.hideToast());
+        }
+
+        // 拍照识题弹窗、本地四角校正与可选 AI 密钥设置
         if (this.dom.btnPhotoImport) {
           this.dom.btnPhotoImport.addEventListener('click', () => this.openPhotoModal());
         }
@@ -7079,6 +7868,53 @@
           this.dom.photoModal.addEventListener('click', (e) => {
             if (e.target === this.dom.photoModal) this.closePhotoModal();
           });
+        }
+        if (this.dom.btnPhotoModeLocal) {
+          this.dom.btnPhotoModeLocal.addEventListener('click', () => this.setPhotoRecognizeMode('local'));
+        }
+        if (this.dom.btnPhotoModeAi) {
+          this.dom.btnPhotoModeAi.addEventListener('click', () => this.setPhotoRecognizeMode('ai'));
+        }
+        if (this.dom.btnOpenAiSettings) {
+          this.dom.btnOpenAiSettings.addEventListener('click', () => this.openAiSettingsModal());
+        }
+        if (this.dom.btnPhotoOpenAiSettingsInline) {
+          this.dom.btnPhotoOpenAiSettingsInline.addEventListener('click', () => this.openAiSettingsModal());
+        }
+        if (this.dom.btnPhotoAutoQuad) {
+          this.dom.btnPhotoAutoQuad.addEventListener('click', () => this.autoAlignPhotoQuad());
+        }
+        if (this.dom.btnPhotoResetQuad) {
+          this.dom.btnPhotoResetQuad.addEventListener('click', () => this.resetPhotoQuad());
+        }
+        if (this.dom.photoCropOverlay) {
+          this.dom.photoCropOverlay.addEventListener('pointerdown', (e) => this.handlePhotoQuadPointerDown(e));
+          this.dom.photoCropOverlay.addEventListener('pointermove', (e) => this.handlePhotoQuadPointerMove(e));
+          this.dom.photoCropOverlay.addEventListener('pointerup', (e) => this.handlePhotoQuadPointerUp(e));
+          this.dom.photoCropOverlay.addEventListener('pointercancel', () => { this.photoQuadDragIdx = -1; });
+        }
+        if (this.dom.btnCopyGeminiPrompt) {
+          this.dom.btnCopyGeminiPrompt.addEventListener('click', () => this.copyGeminiPhotoPrompt());
+        }
+        if (this.dom.btnAiSettingsClose) {
+          this.dom.btnAiSettingsClose.addEventListener('click', () => this.closeAiSettingsModal());
+        }
+        if (this.dom.aiSettingsModal) {
+          this.dom.aiSettingsModal.addEventListener('click', (e) => {
+            if (e.target === this.dom.aiSettingsModal) this.closeAiSettingsModal();
+          });
+        }
+        if (this.dom.btnAiKeyToggleVis) {
+          this.dom.btnAiKeyToggleVis.addEventListener('click', () => this.toggleAiKeyVisibility());
+        }
+        if (this.dom.btnAiSettingsSave) {
+          this.dom.btnAiSettingsSave.addEventListener('click', () => this.saveAiSettings());
+        }
+        if (this.dom.btnAiSettingsTest) {
+          this.dom.btnAiSettingsTest.addEventListener('click', () => this.testAiSettingsConnection());
+        }
+        if (this.dom.btnAiSettingsClear) {
+          this.dom.btnAiSettingsClear.addEventListener('click', () => this.clearAiSettings());
         }
         if (this.dom.btnOpenCamera) {
           this.dom.btnOpenCamera.addEventListener('click', () => this.startLiveCamera());
@@ -8346,6 +9182,10 @@
 
         // Esc 依次关闭弹窗 -> 退出画图 -> 关闭智能提示 -> 解除锁定
         if (key === 'Escape') {
+          if (this.dom.aiSettingsModal && !this.dom.aiSettingsModal.classList.contains('hidden')) {
+            this.closeAiSettingsModal();
+            return;
+          }
           if (this.dom.shareModal && !this.dom.shareModal.classList.contains('hidden')) {
             this.closeShareModal();
             return;
@@ -8539,7 +9379,7 @@
         if (this.customMode || this.isPaused || this.drawMode) return;
         const target = e.target;
         if (!target || !(target instanceof Element)) return;
-        if (target.closest('#sudoku-board, #controls-column, #hint-column, #app-header, #toast-banner, #photo-modal, #ref-photo-modal, #rating-modal, #victory-modal, #save-modal, #share-modal')) {
+        if (target.closest('#sudoku-board, #controls-column, #hint-column, #app-header, #bottom-aux-bar, #toast-banner, #photo-modal, #ai-settings-modal, #ref-photo-modal, #rating-modal, #victory-modal, #save-modal, #share-modal')) {
           return;
         }
         if (this.selected || !this.suppressSameNumHighlight) {
@@ -10638,6 +11478,14 @@
       async requestAiHintDetail() {
         if (!this.activeHint || !this.dom.hintAiBox || !this.dom.btnHintAiDetail) return;
 
+        if (!getSavedGeminiApiKey()) {
+          this.openAiSettingsModal(
+            '填写您自己的免费 Gemini API 密钥（仅保存在当前设备浏览器）即可解锁「✨ AI 详解」，保存后将立即为您解析当前推导链条。',
+            () => this.requestAiHintDetail()
+          );
+          return;
+        }
+
         const { r, c, digit } = this.activeHint.target;
         const techs = this.activeHint.techniques.join('、');
         const isElim = Boolean(this.activeHint.isElimination);
@@ -10681,7 +11529,11 @@ ${stepSummary}
             this.dom.hintScrollBody.scrollTo({ top: this.dom.hintScrollBody.scrollHeight, behavior: 'smooth' });
           }
         } catch (err) {
-          this.dom.hintAiBox.textContent = `AI 详解请求失败（${err.message || '网络繁忙'}），请直接参考上方严谨的本地逻辑推导链条。`;
+          if (err && err.code === 'NO_API_KEY') {
+            this.openAiSettingsModal('请先配置 Gemini API 密钥以使用「✨ AI 详解」。', () => this.requestAiHintDetail());
+          } else {
+            this.dom.hintAiBox.textContent = `AI 详解请求失败（${err.message || '网络繁忙'}），请直接参考上方严谨的本地逻辑推导链条。`;
+          }
         } finally {
           if (this.dom.btnHintAiDetail) {
             this.dom.btnHintAiDetail.disabled = false;
@@ -11522,76 +12374,50 @@ ${stepSummary}
         for (const group of pairGroups.values()) {
           if (group.length > 1) {
             group.forEach((it, i) => {
-              const sign = i % 2 === 0 ? 1 : -1;
-              const mag = it.isSameCell ? 10 : (18 + Math.floor(i / 2) * 12);
-              it.arcOffset = sign * mag;
+              const shift = (i % 2 === 0 ? 1 : -1) * (14 + Math.floor(i / 2) * 11);
+              it.arcOffset = shift;
             });
           }
         }
-
         return prepared;
       }
 
-      pointToSegmentDist(px, py, x1, y1, x2, y2) {
-        const dx = x2 - x1;
-        const dy = y2 - y1;
-        const lenSq = dx * dx + dy * dy;
-        if (lenSq === 0) return Math.hypot(px - x1, py - y1);
-        const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
-        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
-      }
-
-      pointToQuadBezierDist(px, py, sx, sy, cx, cy, ex, ey) {
-        let minDist = Infinity;
-        let prevX = sx;
-        let prevY = sy;
-        const steps = 16;
-        for (let i = 1; i <= steps; i++) {
-          const t = i / steps;
-          const mt = 1 - t;
-          const x = mt * mt * sx + 2 * mt * t * cx + t * t * ex;
-          const y = mt * mt * sy + 2 * mt * t * cy + t * t * ey;
-          const d = this.pointToSegmentDist(px, py, prevX, prevY, x, y);
-          if (d < minDist) minDist = d;
-          prevX = x;
-          prevY = y;
-        }
-        return minDist;
-      }
-
+      /**
+       * 擦除当前激活图层命中的强弱链、候选着色或单元格底纹（支持画图撤销/前进）
+       */
       eraseDrawingAt(pt, r, c) {
         const layer = this.getActiveDrawLayer();
         if (!layer) return;
 
-        // 1. 优先擦除当前图层点击附近的强弱链（支持弧线与端点空心圆环命中）
-        let bestIdx = -1;
-        let bestDist = 22;
-        for (let i = 0; i < layer.links.length; i++) {
-          const l = layer.links[i];
-          const geom = this.getLinkGeometry(l.from, l.to);
-          let d = geom.showPath
-            ? this.pointToQuadBezierDist(pt.x, pt.y, geom.sx, geom.sy, geom.cx, geom.cy, geom.ex, geom.ey)
-            : this.pointToSegmentDist(pt.x, pt.y, geom.fx, geom.fy, geom.tx, geom.ty);
-
-          const distFromRing = Math.abs(Math.hypot(pt.x - geom.fx, pt.y - geom.fy) - geom.fromR);
-          const distToRing = Math.abs(Math.hypot(pt.x - geom.tx, pt.y - geom.ty) - geom.toR);
-          d = Math.min(d, distFromRing + 4, distToRing + 4);
-
-          if (d < bestDist) {
-            bestDist = d;
-            bestIdx = i;
+        // 1. 优先命中测试强弱链（沿二次贝塞尔曲线采样点求最短距离）
+        let hitLinkIdx = -1;
+        let minLinkDist = 20;
+        for (let i = layer.links.length - 1; i >= 0; i--) {
+          const link = layer.links[i];
+          const g = this.getLinkGeometry(link.from, link.to);
+          for (let s = 0; s <= 12; s++) {
+            const t = s / 12;
+            const om = 1 - t;
+            const bx = om * om * g.sx + 2 * om * t * g.cx + t * t * g.ex;
+            const by = om * om * g.sy + 2 * om * t * g.cy + t * t * g.ey;
+            const dist = Math.hypot(pt.x - bx, pt.y - by);
+            if (dist < minLinkDist) {
+              minLinkDist = dist;
+              hitLinkIdx = i;
+            }
           }
         }
-        if (bestIdx >= 0) {
+
+        if (hitLinkIdx >= 0) {
           this.pushDrawHistory(layer);
-          layer.links.splice(bestIdx, 1);
+          layer.links.splice(hitLinkIdx, 1);
           this.updateDrawLayerUI();
           this.renderDrawings();
           this.saveCurrentGame();
           return;
         }
 
-        // 2. 其次擦除当前图层点击位置的候选数独立着色
+        // 2. 命中当前格的候选数着色
         const anchor = this.resolveDrawAnchor(pt);
         if (anchor.cand !== null) {
           const candKey = `${anchor.r},${anchor.c},${anchor.cand}`;
@@ -11606,7 +12432,7 @@ ${stepSummary}
           }
         }
 
-        // 3. 最后擦除当前图层该格的填色
+        // 3. 命中单元格底纹色
         const cellKey = `${r},${c}`;
         if (layer.cellColors.has(cellKey)) {
           this.pushDrawHistory(layer);
@@ -11618,258 +12444,327 @@ ${stepSummary}
         }
       }
 
+      /**
+       * 统一渲染 SVG 强弱链叠加层（玩家双图层 + 拖拽实时预览 + 智能提示强弱链）
+       */
       renderDrawings() {
         const svg = this.dom.drawingSvg;
         if (!svg) return;
+
         if (this.isPaused) {
           svg.innerHTML = '';
           return;
         }
 
-        const hasHintLinks = Boolean(this.activeHint && this.activeHint.chainLinks && this.activeHint.chainLinks.length > 0);
-        let html = '';
+        const defs = [
+          `<defs>
+            <marker id="hint-arrow-strong" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#dc2626" />
+            </marker>
+            <marker id="hint-arrow-weak" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1d4ed8" />
+            </marker>
+            <marker id="hint-arrow-branch2" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#7c3aed" />
+            </marker>
+          </defs>`
+        ];
+        const parts = [];
 
-        // 1. 渲染玩家自绘双图层强弱链（先绘非激活可见层并柔和淡化，再绘当前编辑层置顶）
-        if (this.drawVisible) {
-          const layerOrder = [];
-          for (let i = 0; i < this.drawLayers.length; i++) {
-            if (i !== this.activeDrawLayerIndex) layerOrder.push(i);
+        const drawLinkMarkup = (link, stroke, opacity, isWeak, opts = {}) => {
+          const g = this.getLinkGeometry(link.from, link.to, opts);
+          const sw = opts.strokeWidth || (isWeak ? 3.2 : 3.8);
+          const dash = isWeak ? 'stroke-dasharray="9 6.5"' : '';
+          const marker = opts.markerEnd ? `marker-end="url(#${opts.markerEnd})"` : '';
+          const ringSw = opts.ringWidth || 2.8;
+
+          let out = `<g opacity="${opacity.toFixed(2)}">`;
+          if (g.showPath) {
+            out += `<path d="M ${g.sx.toFixed(1)} ${g.sy.toFixed(1)} Q ${g.cx.toFixed(1)} ${g.cy.toFixed(1)} ${g.ex.toFixed(1)} ${g.ey.toFixed(1)}" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="${(sw + 2.6).toFixed(1)}" stroke-linecap="round" />`;
+            out += `<path d="M ${g.sx.toFixed(1)} ${g.sy.toFixed(1)} Q ${g.cx.toFixed(1)} ${g.cy.toFixed(1)} ${g.ex.toFixed(1)} ${g.ey.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" ${dash} ${marker} />`;
           }
-          layerOrder.push(this.activeDrawLayerIndex);
+          out += `<circle cx="${g.fx.toFixed(1)}" cy="${g.fy.toFixed(1)}" r="${g.fromR.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${ringSw}" />`;
+          out += `<circle cx="${g.tx.toFixed(1)}" cy="${g.ty.toFixed(1)}" r="${g.toR.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${ringSw}" />`;
+          out += '</g>';
+          return out;
+        };
 
-          for (const layerIdx of layerOrder) {
-            const layer = this.drawLayers[layerIdx];
+        // 1. 渲染玩家双图层强弱链（先画非激活可见层，再画当前激活层）
+        if (this.drawVisible && !this.customMode) {
+          const order = [1 - this.activeDrawLayerIndex, this.activeDrawLayerIndex];
+          for (const idx of order) {
+            const layer = this.drawLayers[idx];
             if (!layer || !layer.visible || layer.links.length === 0) continue;
-            const isInactive = layerIdx !== this.activeDrawLayerIndex;
-            const opacity = isInactive ? 0.36 : 0.94;
-
-            for (const l of layer.links) {
-              const col = this.getDrawColor(l.colorId);
-              const isWeak = l.type === 'weak';
-              const geom = this.getLinkGeometry(l.from, l.to);
-              const lineDashAttr = isWeak ? 'stroke-dasharray="8.5 6"' : '';
-              const ringDashAttr = isWeak ? 'stroke-dasharray="4.5 3.2"' : '';
-              const strokeWidth = isWeak ? 2.6 : 3.2;
-              const ringWidth = isWeak ? 1.9 : 2.2;
-              const pathHtml = geom.showPath
-                ? `<path d="M ${geom.sx.toFixed(1)} ${geom.sy.toFixed(1)} Q ${geom.cx.toFixed(1)} ${geom.cy.toFixed(1)} ${geom.ex.toFixed(1)} ${geom.ey.toFixed(1)}"
-                         fill="none" stroke="${col.stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" ${lineDashAttr} />`
-                : '';
-              html += `
-                <g opacity="${opacity}">
-                  ${pathHtml}
-                  <circle cx="${geom.fx.toFixed(1)}" cy="${geom.fy.toFixed(1)}" r="${geom.fromR.toFixed(1)}"
-                          fill="none" stroke="${col.stroke}" stroke-width="${ringWidth}" ${ringDashAttr} />
-                  <circle cx="${geom.tx.toFixed(1)}" cy="${geom.ty.toFixed(1)}" r="${geom.toR.toFixed(1)}"
-                          fill="none" stroke="${col.stroke}" stroke-width="${ringWidth}" ${ringDashAttr} />
-                </g>
-              `;
+            const isInactive = idx !== this.activeDrawLayerIndex;
+            const op = isInactive ? 0.42 : 0.92;
+            for (const link of layer.links) {
+              const col = this.getDrawColor(link.colorId);
+              parts.push(drawLinkMarkup(link, col.stroke, op, link.type === 'weak'));
             }
           }
         }
 
-        // 2. 渲染智能提示的强弱推理链（高饱和鲜红强链 #dc2626 / 深宝蓝弱链 #1d4ed8，加粗线条与白色立体描边，告别发淡看不清）
-        if (hasHintLinks) {
-          const strongColor = '#dc2626';
-          const weakColor = '#1d4ed8';
+        // 2. 渲染正在拖拽的实时预览连线
+        if (this.dragState && this.drawMode) {
+          const col = this.getDrawColor(this.activeDrawColorId);
+          const isWeak = this.drawTool === 'weak';
+          const from = this.dragState.from;
+          const hover = this.dragState.hoverTo;
+          if (hover && (hover.r !== from.r || hover.c !== from.c || hover.cand !== from.cand)) {
+            parts.push(drawLinkMarkup({ from, to: hover }, col.stroke, 0.8, isWeak));
+          } else {
+            const fPos = this.getAnchorSvgCoords(from.r, from.c, from.cand);
+            const dash = isWeak ? 'stroke-dasharray="9 6"' : '';
+            parts.push(`<g opacity="0.78">
+              <line x1="${fPos.x.toFixed(1)}" y1="${fPos.y.toFixed(1)}" x2="${this.dragState.currX.toFixed(1)}" y2="${this.dragState.currY.toFixed(1)}" stroke="${col.stroke}" stroke-width="3.4" stroke-linecap="round" ${dash} />
+              <circle cx="${fPos.x.toFixed(1)}" cy="${fPos.y.toFixed(1)}" r="${from.cand ? 14.5 : 26}" fill="none" stroke="${col.stroke}" stroke-width="3" />
+            </g>`);
+          }
+        }
 
-          html += `
-            <defs>
-              <marker id="hint-arrow-strong" viewBox="0 0 10 10" refX="7.4" refY="5" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
-                <path d="M 0.8 1.2 L 9.2 5 L 0.8 8.8 L 2.8 5 Z" fill="${strongColor}" />
-              </marker>
-              <marker id="hint-arrow-weak" viewBox="0 0 10 10" refX="7.4" refY="5" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
-                <path d="M 0.8 1.2 L 9.2 5 L 0.8 8.8 L 2.8 5 Z" fill="${weakColor}" />
-              </marker>
-            </defs>
-          `;
-
-          const allHintLinks = this.activeHint.chainLinks;
+        // 3. 渲染教学型智能提示强弱链（支持「逐步叠 / 仅当前步 / 看全链」三种清晰视图）
+        if (this.activeHint && Array.isArray(this.activeHint.chainLinks) && this.activeHint.chainLinks.length > 0) {
+          const laned = this.assignHintLinkLanes(this.activeHint.chainLinks);
           const focusStep = this.activeHintStepIdx;
           const mode = this.hintChainViewMode || 'all';
 
-          // 判断当前聚焦步骤自身是否包含链条（若停在「定格结论/精确矛盾」等总结步，不将已有链条整体变淡）
-          const focusHasLinks = focusStep !== null && allHintLinks.some(
-            (l) => Array.isArray(l.stepIdxs) && l.stepIdxs.includes(focusStep)
-          );
-
-          // 确定当前聚焦步骤所属分支（用于双分支合流链隔离另一分支的干扰）
-          let activeBranch = 0;
-          if (focusStep !== null) {
-            const matchLink = allHintLinks.find((l) => Array.isArray(l.stepIdxs) && l.stepIdxs.includes(focusStep));
-            if (matchLink && matchLink.branch) activeBranch = matchLink.branch;
-          }
-
-          // 根据链图视图模式筛选可见链条，保持前序链条清晰可辨、绝不发淡发灰
-          const visibleItems = [];
-          allHintLinks.forEach((link, idx) => {
-            const stepIdxs = Array.isArray(link.stepIdxs) ? link.stepIdxs : [];
-            const minStep = stepIdxs.length > 0 ? Math.min(...stepIdxs) : -1;
-            const isCurrentStep = focusStep !== null && stepIdxs.includes(focusStep);
+          for (const item of laned) {
+            const link = item.link;
+            const idxs = Array.isArray(link.stepIdxs) ? link.stepIdxs : [];
+            const minStep = idxs.length > 0 ? Math.min(...idxs) : 0;
+            const isCurrentStep = focusStep !== null && idxs.includes(focusStep);
 
             if (focusStep !== null) {
-              if (mode === 'step') {
-                if (focusHasLinks) {
-                  if (!isCurrentStep) return;
-                  visibleItems.push({ link, idx, isEmphasized: true, opacity: 1 });
-                } else {
-                  if (minStep > focusStep) return;
-                  visibleItems.push({ link, idx, isEmphasized: true, opacity: 0.94 });
-                }
-              } else if (mode === 'progressive') {
-                if (activeBranch && link.branch && link.branch !== activeBranch) return;
-                if (minStep > focusStep) return;
-                visibleItems.push({
-                  link,
-                  idx,
-                  isEmphasized: !focusHasLinks || isCurrentStep,
-                  opacity: (!focusHasLinks || isCurrentStep) ? 1 : 0.72
-                });
-              } else {
-                // 全链视图：点击含链步骤时该步 100% 置顶加粗，其余链条仍保持 62% 清晰度；点击总结步则全链高亮
-                visibleItems.push({
-                  link,
-                  idx,
-                  isEmphasized: !focusHasLinks || isCurrentStep,
-                  opacity: (!focusHasLinks || isCurrentStep) ? 1 : 0.62
-                });
-              }
-            } else {
-              visibleItems.push({ link, idx, isEmphasized: true, opacity: 1 });
+              if (mode === 'step' && !isCurrentStep) continue;
+              if (mode === 'progressive' && minStep > focusStep) continue;
             }
-          });
 
-          const laned = this.assignHintLinkLanes(visibleItems.map((v) => v.link));
-          const renderQueue = visibleItems.map((v, i) => ({
-            ...v,
-            arcOffset: laned[i] ? laned[i].arcOffset : null
-          }));
-          // 先绘背景上下文链，后绘当前焦点链，确保主推演步骤清晰置顶
-          renderQueue.sort((a, b) => Number(a.isEmphasized) - Number(b.isEmphasized));
-
-          const ghostRendered = new Set();
-          const renderGhostCand = (anchor, x, y, color, opacity) => {
-            if (!anchor.cand) return '';
-            const key = `${anchor.r},${anchor.c},${anchor.cand}`;
-            if (ghostRendered.has(key)) return '';
-            const cellKey = `${anchor.r},${anchor.c}`;
-            const isAlreadyElimBadge = Boolean(
-              this.activeHint &&
-              this.activeHint.isElimination &&
-              this.activeHint.elimMap &&
-              this.activeHint.elimMap.get(cellKey)?.has(anchor.cand)
-            );
-            if (this.board[anchor.r][anchor.c] !== 0 || this.notes[anchor.r][anchor.c].has(anchor.cand) || isAlreadyElimBadge) return '';
-            ghostRendered.add(key);
-            return `<text x="${x.toFixed(1)}" y="${(y + 5.8).toFixed(1)}" text-anchor="middle" font-size="17" font-weight="800" fill="${color}" opacity="${Math.max(0.85, opacity)}" font-family="Inter, sans-serif">${anchor.cand}</text>`;
-          };
-
-          for (const item of renderQueue) {
-            const { link, isEmphasized, opacity, arcOffset } = item;
             const isWeak = link.type === 'weak';
-            const strokeColor = isWeak ? weakColor : strongColor;
-            const useArrow = Boolean(link.directed);
-            const geom = this.getLinkGeometry(link.from, link.to, {
-              arcOffset,
-              endTrimExtra: useArrow ? 4.2 : 0
-            });
-            const lineDashAttr = isWeak ? 'stroke-dasharray="10 5.5"' : '';
-            const ringDashAttr = isWeak ? 'stroke-dasharray="4.8 2.8"' : '';
-            const strokeWidth = isEmphasized ? (isWeak ? 4.2 : 4.8) : (isWeak ? 3.4 : 3.9);
-            const ringWidth = isEmphasized ? (isWeak ? 3.0 : 3.5) : (isWeak ? 2.4 : 2.8);
-            const markerAttr = (useArrow && geom.showPath)
-              ? `marker-end="url(#${isWeak ? 'hint-arrow-weak' : 'hint-arrow-strong'})"`
+            const isBranch2 = link.branch === 2;
+            const stroke = isBranch2 ? '#7c3aed' : (isWeak ? '#1d4ed8' : '#dc2626');
+            const markerId = link.directed
+              ? (isBranch2 ? 'hint-arrow-branch2' : (isWeak ? 'hint-arrow-weak' : 'hint-arrow-strong'))
               : '';
+            let opacity = 0.94;
+            if (focusStep !== null && !isCurrentStep) {
+              opacity = mode === 'progressive' ? 0.34 : 0.42;
+            }
 
-            const dPath = `M ${geom.sx.toFixed(1)} ${geom.sy.toFixed(1)} Q ${geom.cx.toFixed(1)} ${geom.cy.toFixed(1)} ${geom.ex.toFixed(1)} ${geom.ey.toFixed(1)}`;
-            // 白色立体底边仅加在圆环外部连线路径上，让强弱链在任意浅色提示底纹和网格线上都锐利清晰，同时绝不遮挡候选数
-            const haloOpacity = isEmphasized ? 0.92 : 0.72;
-            const haloHtml = geom.showPath
-              ? `<path d="${dPath}" fill="none" stroke="rgba(255,255,255,${haloOpacity})" stroke-width="${(strokeWidth + 3.2).toFixed(1)}" stroke-linecap="round" />`
-              : '';
-            const pathHtml = geom.showPath
-              ? `<path d="${dPath}" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linecap="round" ${lineDashAttr} ${markerAttr} />`
-              : '';
-
-            html += `
-              <g opacity="${opacity}">
-                ${haloHtml}
-                ${pathHtml}
-                <circle cx="${geom.fx.toFixed(1)}" cy="${geom.fy.toFixed(1)}" r="${geom.fromR.toFixed(1)}"
-                        fill="none" stroke="${strokeColor}" stroke-width="${ringWidth}" ${ringDashAttr} />
-                <circle cx="${geom.tx.toFixed(1)}" cy="${geom.ty.toFixed(1)}" r="${geom.toR.toFixed(1)}"
-                        fill="none" stroke="${strokeColor}" stroke-width="${ringWidth}" ${ringDashAttr} />
-                ${renderGhostCand(link.from, geom.fx, geom.fy, strokeColor, opacity)}
-                ${renderGhostCand(link.to, geom.tx, geom.ty, strokeColor, opacity)}
-              </g>
-            `;
+            parts.push(drawLinkMarkup(link, stroke, opacity, isWeak, {
+              arcOffset: item.arcOffset,
+              endTrimExtra: link.directed ? 5.5 : 0,
+              markerEnd: markerId,
+              strokeWidth: isCurrentStep ? 4.2 : (isWeak ? 3.2 : 3.8),
+              ringWidth: isCurrentStep ? 3.2 : 2.6
+            }));
           }
         }
 
-        // 3. 绘制当前正在拖拽的实时预览连线（实时对齐候选数中心，空心圆环不遮挡数字）
-        if (this.dragState && this.drawVisible) {
-          const col = this.getDrawColor(this.activeDrawColorId);
-          const isWeak = this.drawTool === 'weak';
-          const lineDashAttr = isWeak ? 'stroke-dasharray="8.5 6"' : '';
-          const ringDashAttr = isWeak ? 'stroke-dasharray="4.5 3.2"' : '';
-          const strokeWidth = isWeak ? 2.6 : 3.2;
-          const ringWidth = isWeak ? 1.9 : 2.2;
-          const from = this.dragState.from;
-          const hoverTo = this.dragState.hoverTo;
-          const sameAsHover = hoverTo && hoverTo.r === from.r && hoverTo.c === from.c && hoverTo.cand === from.cand;
-
-          if (hoverTo && !sameAsHover) {
-            const geom = this.getLinkGeometry(from, hoverTo);
-            const pathHtml = geom.showPath
-              ? `<path d="M ${geom.sx.toFixed(1)} ${geom.sy.toFixed(1)} Q ${geom.cx.toFixed(1)} ${geom.cy.toFixed(1)} ${geom.ex.toFixed(1)} ${geom.ey.toFixed(1)}"
-                       fill="none" stroke="${col.stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" ${lineDashAttr} />`
-              : '';
-            html += `
-              <g opacity="0.82">
-                ${pathHtml}
-                <circle cx="${geom.fx.toFixed(1)}" cy="${geom.fy.toFixed(1)}" r="${geom.fromR.toFixed(1)}"
-                        fill="none" stroke="${col.stroke}" stroke-width="${ringWidth}" ${ringDashAttr} />
-                <circle cx="${geom.tx.toFixed(1)}" cy="${geom.ty.toFixed(1)}" r="${geom.toR.toFixed(1)}"
-                        fill="none" stroke="${col.stroke}" stroke-width="${ringWidth}" ${ringDashAttr} />
-              </g>
-            `;
-          } else {
-            const fromPos = this.getAnchorSvgCoords(from.r, from.c, from.cand);
-            const fromR = from.cand
-              ? Math.max(13.8, Math.min(15.6, Math.min(fromPos.w, fromPos.h) * 0.53))
-              : Math.max(24, Math.min(31, Math.min(fromPos.w, fromPos.h) * 0.33));
-            const dx = this.dragState.currX - fromPos.x;
-            const dy = this.dragState.currY - fromPos.y;
-            const dist = Math.hypot(dx, dy);
-            const previewLine = dist > fromR + 2
-              ? `<line x1="${(fromPos.x + (dx / dist) * (fromR + 0.6)).toFixed(1)}" y1="${(fromPos.y + (dy / dist) * (fromR + 0.6)).toFixed(1)}"
-                       x2="${this.dragState.currX.toFixed(1)}" y2="${this.dragState.currY.toFixed(1)}"
-                       stroke="${col.stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" ${lineDashAttr} />`
-              : '';
-            html += `
-              <g opacity="0.72">
-                ${previewLine}
-                <circle cx="${fromPos.x.toFixed(1)}" cy="${fromPos.y.toFixed(1)}" r="${fromR.toFixed(1)}"
-                        fill="none" stroke="${col.stroke}" stroke-width="${ringWidth}" ${ringDashAttr} />
-              </g>
-            `;
-          }
-        }
-
-        svg.innerHTML = html;
+        svg.innerHTML = defs.join('') + parts.join('');
       }
 
-      // ======================== 拍照 / 上传识别自定义题目 ========================
+      // ======================== 可选 Gemini AI 密钥设置（纯本机存储） ========================
+
+      hasGeminiApiKey() {
+        return Boolean(getSavedGeminiApiKey());
+      }
+
+      openAiSettingsModal(customTip = null, onSavedCallback = null) {
+        if (!this.dom.aiSettingsModal) return;
+        this.pendingAiAction = typeof onSavedCallback === 'function' ? onSavedCallback : null;
+
+        if (this.dom.aiSettingsContextTip) {
+          this.dom.aiSettingsContextTip.innerHTML = customTip
+            || '不填密钥也可免费使用全部离线数独功能与<strong>本地免费识图</strong>。如需更高精度的 AI 拍照识题与 AI 逻辑详解，请在下方填入您自己的免费 Gemini API 密钥。';
+        }
+        if (this.dom.aiApiKeyInput) {
+          this.dom.aiApiKeyInput.value = getSavedGeminiApiKey();
+          this.dom.aiApiKeyInput.type = 'password';
+        }
+        if (this.dom.aiModelSelect) {
+          const savedModel = getSavedGeminiModel();
+          const hasOpt = Array.from(this.dom.aiModelSelect.options).some((opt) => opt.value === savedModel);
+          this.dom.aiModelSelect.value = hasOpt ? savedModel : AI_DEFAULT_MODEL;
+        }
+        if (this.dom.aiSettingsStatus) {
+          this.dom.aiSettingsStatus.classList.add('hidden');
+        }
+        this.dom.aiSettingsModal.classList.remove('hidden');
+        this.dom.aiSettingsModal.classList.add('flex');
+      }
+
+      closeAiSettingsModal() {
+        this.pendingAiAction = null;
+        if (!this.dom.aiSettingsModal) return;
+        this.dom.aiSettingsModal.classList.add('hidden');
+        this.dom.aiSettingsModal.classList.remove('flex');
+      }
+
+      toggleAiKeyVisibility() {
+        if (!this.dom.aiApiKeyInput) return;
+        const isPwd = this.dom.aiApiKeyInput.type === 'password';
+        this.dom.aiApiKeyInput.type = isPwd ? 'text' : 'password';
+        if (this.dom.aiKeyEyeIcon) {
+          this.dom.aiKeyEyeIcon.innerHTML = this.getEyeSvgPaths(!isPwd);
+        }
+      }
+
+      showAiSettingsStatus(text, type = 'info') {
+        const el = this.dom.aiSettingsStatus;
+        if (!el) return;
+        const styles = {
+          info: 'bg-indigo-50 text-indigo-800 border border-indigo-200',
+          success: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+          error: 'bg-rose-50 text-rose-800 border border-rose-200'
+        };
+        el.className = `px-3 py-2 rounded-xl text-xs font-medium ${styles[type] || styles.info}`;
+        el.textContent = text;
+        el.classList.remove('hidden');
+      }
+
+      saveAiSettings() {
+        const key = String(this.dom.aiApiKeyInput?.value || '').trim();
+        const model = String(this.dom.aiModelSelect?.value || AI_DEFAULT_MODEL).trim();
+
+        if (!key) {
+          this.showAiSettingsStatus('请输入有效的 Gemini API 密钥，或点击「清除」恢复免密钥模式。', 'error');
+          return;
+        }
+
+        SafeStorage.setItem(AI_STORAGE_KEY_API, key);
+        SafeStorage.setItem(AI_STORAGE_KEY_MODEL, model);
+        this.photoRecognizeMode = 'ai';
+        this.updatePhotoModeUI();
+
+        const nextAction = this.pendingAiAction;
+        this.closeAiSettingsModal();
+        this.showToast(`AI 密钥已保存在本机（模型：${model}），已自动启用 AI 高精度模式`, 'success');
+
+        if (typeof nextAction === 'function') {
+          nextAction();
+        }
+      }
+
+      async testAiSettingsConnection() {
+        const key = String(this.dom.aiApiKeyInput?.value || '').trim();
+        const model = String(this.dom.aiModelSelect?.value || AI_DEFAULT_MODEL).trim();
+        if (!key) {
+          this.showAiSettingsStatus('请先粘贴 Gemini API 密钥再测试连接。', 'error');
+          return;
+        }
+
+        if (this.dom.btnAiSettingsTest) {
+          this.dom.btnAiSettingsTest.disabled = true;
+          this.dom.btnAiSettingsTest.textContent = '测试中...';
+        }
+        this.showAiSettingsStatus(`正在连接 ${model} 验证密钥...`, 'info');
+
+        try {
+          const data = await callGeminiWithBackoff({
+            contents: [{ parts: [{ text: 'Reply with OK only.' }] }]
+          }, 0, { apiKey: key, model });
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'OK';
+          this.showAiSettingsStatus(`连接成功！（${model} 返回：${text.slice(0, 24)}），点击「保存密钥」即可生效。`, 'success');
+        } catch (err) {
+          this.showAiSettingsStatus(`连接失败：${err.message || '请检查网络与密钥'}`, 'error');
+        } finally {
+          if (this.dom.btnAiSettingsTest) {
+            this.dom.btnAiSettingsTest.disabled = false;
+            this.dom.btnAiSettingsTest.textContent = '测试连接';
+          }
+        }
+      }
+
+      clearAiSettings() {
+        SafeStorage.removeItem(AI_STORAGE_KEY_API);
+        if (this.dom.aiApiKeyInput) this.dom.aiApiKeyInput.value = '';
+        this.photoRecognizeMode = 'local';
+        this.updatePhotoModeUI();
+        this.showAiSettingsStatus('已清除本机保存的密钥，已切换回免费「本地离线识图」模式。', 'info');
+      }
+
+      copyGeminiPhotoPrompt() {
+        const promptText = '请识别图中的 9×9 标准数独题面（仅识别题面已知大数字，忽略手写草稿小字），按从左到右、从上到下的顺序输出一行 81 位连续数字，空格用 0 表示。只输出这 81 位连续数字，不要包含任何其他说明或符号。';
+        if (this.copyTextToClipboard(promptText)) {
+          this.showToast('已复制识题提示词！在 Gemini App 拍照发出后，把 81 位数字粘贴进「自定义」即可', 'success');
+        }
+      }
+
+      // ======================== 拍照 / 上传识别自定义题目（本地免费 + AI 高精度双模式） ========================
+
+      setPhotoRecognizeMode(mode) {
+        this.photoRecognizeMode = mode === 'ai' ? 'ai' : 'local';
+        this.updatePhotoModeUI();
+      }
+
+      updatePhotoModeUI() {
+        const hasKey = this.hasGeminiApiKey();
+        const isAi = this.photoRecognizeMode === 'ai';
+
+        if (this.dom.photoAiStatusDot) {
+          this.dom.photoAiStatusDot.className = hasKey
+            ? 'w-2 h-2 rounded-full bg-emerald-500'
+            : 'w-2 h-2 rounded-full bg-slate-400';
+        }
+        if (this.dom.photoAiStatusText) {
+          this.dom.photoAiStatusText.textContent = hasKey ? 'AI 已配置' : 'AI 设置';
+        }
+        if (this.dom.photoModeAiBadge) {
+          this.dom.photoModeAiBadge.textContent = hasKey ? '已就绪' : '需密钥';
+          this.dom.photoModeAiBadge.className = hasKey
+            ? 'px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[10px] font-bold leading-none'
+            : 'px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold leading-none';
+        }
+        if (this.dom.btnPhotoModeLocal) {
+          this.dom.btnPhotoModeLocal.className = !isAi
+            ? 'py-1.5 px-2 rounded-xl text-xs font-semibold transition-all bg-white text-emerald-700 shadow-sm flex items-center justify-center gap-1'
+            : 'py-1.5 px-2 rounded-xl text-xs font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1';
+        }
+        if (this.dom.btnPhotoModeAi) {
+          this.dom.btnPhotoModeAi.className = isAi
+            ? 'py-1.5 px-2 rounded-xl text-xs font-semibold transition-all bg-white text-indigo-700 shadow-sm flex items-center justify-center gap-1'
+            : 'py-1.5 px-2 rounded-xl text-xs font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1';
+        }
+        if (this.dom.photoAiKeyTip) {
+          const showTip = isAi && !hasKey;
+          this.dom.photoAiKeyTip.classList.toggle('hidden', !showTip);
+          this.dom.photoAiKeyTip.classList.toggle('flex', showTip);
+        }
+        if (this.dom.photoCropToolbar) {
+          this.dom.photoCropToolbar.classList.toggle('hidden', isAi);
+          this.dom.photoCropToolbar.classList.toggle('flex', !isAi);
+        }
+        if (this.dom.photoCropOverlay) {
+          this.dom.photoCropOverlay.classList.toggle('hidden', isAi);
+        }
+        if (this.dom.btnStartRecognize) {
+          if (isAi) {
+            this.dom.btnStartRecognize.textContent = hasKey ? '开始 AI 高精度识别' : '配置密钥后开始 AI 识别';
+            this.dom.btnStartRecognize.className = 'flex-1 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 disabled:bg-slate-300 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all';
+          } else {
+            this.dom.btnStartRecognize.textContent = '开始本地免费识图';
+            this.dom.btnStartRecognize.className = 'flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all';
+          }
+        }
+
+        if (!isAi && this.photoDataUrl) {
+          this.renderPhotoQuadOverlay();
+        }
+      }
 
       openPhotoModal() {
         if (!this.dom.photoModal) return;
+        // 填过密钥默认优先用 AI 高精度识图；未填密钥默认直接用本地免费识图
+        this.photoRecognizeMode = this.hasGeminiApiKey() ? 'ai' : 'local';
         this.resetPhotoModalView();
+        this.updatePhotoModeUI();
         this.dom.photoModal.classList.remove('hidden');
         this.dom.photoModal.classList.add('flex');
       }
 
       closePhotoModal() {
         this.stopLiveCamera();
+        this.photoQuadDragIdx = -1;
         if (!this.dom.photoModal) return;
         this.dom.photoModal.classList.add('hidden');
         this.dom.photoModal.classList.remove('flex');
@@ -11878,6 +12773,8 @@ ${stepSummary}
       resetPhotoModalView() {
         this.stopLiveCamera();
         this.photoDataUrl = null;
+        this.photoQuad = null;
+        this.photoQuadDragIdx = -1;
         if (this.dom.photoDropzone) this.dom.photoDropzone.classList.remove('hidden');
         if (this.dom.cameraLiveArea) this.dom.cameraLiveArea.classList.add('hidden');
         if (this.dom.photoPreviewArea) this.dom.photoPreviewArea.classList.add('hidden');
@@ -11937,7 +12834,9 @@ ${stepSummary}
         this.photoDataUrl = canvas.toDataURL('image/jpeg', 0.88);
         this.stopLiveCamera();
         this.showPhotoPreview();
-        this.recognizeSudokuPhoto();
+        if (this.photoRecognizeMode === 'ai' && this.hasGeminiApiKey()) {
+          this.recognizeSudokuPhoto();
+        }
       }
 
       handlePhotoFileSelected(file) {
@@ -11950,7 +12849,6 @@ ${stepSummary}
         reader.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
-            // 将超大照片等比压缩至最长边 1280px 以提高上传与识别速度
             const maxDim = 1280;
             let w = img.width;
             let h = img.height;
@@ -11965,7 +12863,7 @@ ${stepSummary}
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, w, h);
             this.photoMimeType = 'image/jpeg';
-            this.photoDataUrl = canvas.toDataURL('image/jpeg', 0.86);
+            this.photoDataUrl = canvas.toDataURL('image/jpeg', 0.88);
             this.showPhotoPreview();
           };
           img.src = ev.target.result;
@@ -11975,11 +12873,131 @@ ${stepSummary}
 
       showPhotoPreview() {
         if (!this.photoDataUrl) return;
-        if (this.dom.photoPreviewImg) this.dom.photoPreviewImg.src = this.photoDataUrl;
+        const imgEl = this.dom.photoPreviewImg;
+        if (imgEl) {
+          imgEl.onload = () => {
+            this.photoQuad = LocalSudokuOCR.detectInitialBoardQuad(imgEl);
+            this.updatePhotoModeUI();
+            this.renderPhotoQuadOverlay();
+          };
+          imgEl.src = this.photoDataUrl;
+        }
         if (this.dom.photoDropzone) this.dom.photoDropzone.classList.add('hidden');
         if (this.dom.cameraLiveArea) this.dom.cameraLiveArea.classList.add('hidden');
         if (this.dom.photoPreviewArea) this.dom.photoPreviewArea.classList.remove('hidden');
         if (this.dom.photoStatusMsg) this.dom.photoStatusMsg.classList.add('hidden');
+        this.updatePhotoModeUI();
+      }
+
+      autoAlignPhotoQuad() {
+        if (!this.dom.photoPreviewImg || !this.photoDataUrl) return;
+        this.photoQuad = LocalSudokuOCR.detectInitialBoardQuad(this.dom.photoPreviewImg);
+        this.renderPhotoQuadOverlay();
+      }
+
+      resetPhotoQuad() {
+        if (!this.dom.photoPreviewImg || !this.photoDataUrl) return;
+        this.photoQuad = LocalSudokuOCR.getDefaultQuad(
+          this.dom.photoPreviewImg.naturalWidth || 1,
+          this.dom.photoPreviewImg.naturalHeight || 1
+        );
+        this.renderPhotoQuadOverlay();
+      }
+
+      renderPhotoQuadOverlay() {
+        const svg = this.dom.photoCropOverlay;
+        const imgEl = this.dom.photoPreviewImg;
+        if (!svg || !this.photoQuad || this.photoRecognizeMode !== 'local') return;
+
+        // 按原图真实宽高比计算 viewBox，确保 4 个绿色角点手柄在竖图/横图上均为规整正圆
+        const natW = Math.max(1, imgEl?.naturalWidth || 1000);
+        const natH = Math.max(1, imgEl?.naturalHeight || 1000);
+        const maxSide = Math.max(natW, natH);
+        const vbW = (natW / maxSide) * 1000;
+        const vbH = (natH / maxSide) * 1000;
+        svg.setAttribute('viewBox', `0 0 ${vbW.toFixed(1)} ${vbH.toFixed(1)}`);
+
+        const pts = this.photoQuad.map((p) => ({ x: p.x * vbW, y: p.y * vbH }));
+        const coeffs = LocalSudokuOCR.computeProjectiveCoeffs(pts);
+
+        // 外部半透明遮罩（even-odd 挖空选区四边形）
+        const outerPoly = `${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)} ${pts[1].x.toFixed(1)},${pts[1].y.toFixed(1)} ${pts[2].x.toFixed(1)},${pts[2].y.toFixed(1)} ${pts[3].x.toFixed(1)},${pts[3].y.toFixed(1)}`;
+        const maskPath = `M 0 0 H ${vbW.toFixed(1)} V ${vbH.toFixed(1)} H 0 Z M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)} L ${pts[1].x.toFixed(1)} ${pts[1].y.toFixed(1)} L ${pts[2].x.toFixed(1)} ${pts[2].y.toFixed(1)} L ${pts[3].x.toFixed(1)} ${pts[3].y.toFixed(1)} Z`;
+
+        // 实时透视投影 9×9 网格辅助线（3×3 宫格线略粗，便于用户肉眼精准对齐）
+        let gridLines = '';
+        for (let i = 1; i < 9; i++) {
+          const t = i / 9;
+          const isBox = i % 3 === 0;
+          const sw = isBox ? 4.5 : 2.2;
+          const op = isBox ? 0.84 : 0.48;
+          const pTop = LocalSudokuOCR.projectPoint(coeffs, t, 0);
+          const pBot = LocalSudokuOCR.projectPoint(coeffs, t, 1);
+          const pLeft = LocalSudokuOCR.projectPoint(coeffs, 0, t);
+          const pRight = LocalSudokuOCR.projectPoint(coeffs, 1, t);
+          gridLines += `<line x1="${pTop.x.toFixed(1)}" y1="${pTop.y.toFixed(1)}" x2="${pBot.x.toFixed(1)}" y2="${pBot.y.toFixed(1)}" stroke="#34d399" stroke-width="${sw}" opacity="${op}" pointer-events="none" />`;
+          gridLines += `<line x1="${pLeft.x.toFixed(1)}" y1="${pLeft.y.toFixed(1)}" x2="${pRight.x.toFixed(1)}" y2="${pRight.y.toFixed(1)}" stroke="#34d399" stroke-width="${sw}" opacity="${op}" pointer-events="none" />`;
+        }
+
+        // 4 个可拖拽角点手柄（增大隐形触控圈方便手机端精准拖拉）
+        const handles = pts.map((p, idx) => `
+          <g class="photo-quad-handle" data-quad-idx="${idx}">
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="52" fill="transparent" />
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="20" fill="#10b981" stroke="#ffffff" stroke-width="6" />
+          </g>
+        `).join('');
+
+        svg.innerHTML = `
+          <path d="${maskPath}" fill="rgba(15, 23, 42, 0.42)" fill-rule="evenodd" pointer-events="none" />
+          ${gridLines}
+          <polygon points="${outerPoly}" fill="none" stroke="#10b981" stroke-width="6" stroke-linejoin="round" pointer-events="none" />
+          ${handles}
+        `;
+      }
+
+      handlePhotoQuadPointerDown(e) {
+        if (this.photoRecognizeMode !== 'local' || !this.photoQuad || !this.dom.photoCropOverlay) return;
+        const rect = this.dom.photoCropOverlay.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+        let bestIdx = -1;
+        let bestDist = 0.14;
+        for (let i = 0; i < 4; i++) {
+          const d = Math.hypot(nx - this.photoQuad[i].x, ny - this.photoQuad[i].y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        if (bestIdx >= 0) {
+          e.preventDefault();
+          this.photoQuadDragIdx = bestIdx;
+          try {
+            this.dom.photoCropOverlay.setPointerCapture(e.pointerId);
+          } catch (err) {
+            // 忽略不支持 capture 的环境
+          }
+        }
+      }
+
+      handlePhotoQuadPointerMove(e) {
+        if (this.photoQuadDragIdx < 0 || !this.photoQuad || !this.dom.photoCropOverlay) return;
+        e.preventDefault();
+        const rect = this.dom.photoCropOverlay.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const nx = Math.max(0.01, Math.min(0.99, (e.clientX - rect.left) / rect.width));
+        const ny = Math.max(0.01, Math.min(0.99, (e.clientY - rect.top) / rect.height));
+        this.photoQuad[this.photoQuadDragIdx] = { x: nx, y: ny };
+        this.renderPhotoQuadOverlay();
+      }
+
+      handlePhotoQuadPointerUp(e) {
+        if (this.photoQuadDragIdx >= 0) {
+          e.preventDefault();
+          this.photoQuadDragIdx = -1;
+        }
       }
 
       showPhotoStatus(text, type = 'info') {
@@ -11998,12 +13016,44 @@ ${stepSummary}
       async recognizeSudokuPhoto() {
         if (!this.photoDataUrl || this.isRecognizingPhoto) return;
 
+        // AI 高精度识图模式：若尚未配置密钥，直接弹出密钥设置引导并支持保存后自动识别
+        if (this.photoRecognizeMode === 'ai' && !this.hasGeminiApiKey()) {
+          this.openAiSettingsModal(
+            '请先填入免费的 Gemini API 密钥以使用「AI 高精度识图」；您也可以关闭本窗口切回免费的「本地免费识图」。',
+            () => this.recognizeSudokuPhoto()
+          );
+          return;
+        }
+
         this.isRecognizingPhoto = true;
         if (this.dom.photoScanOverlay) this.dom.photoScanOverlay.classList.remove('hidden');
         if (this.dom.btnStartRecognize) this.dom.btnStartRecognize.disabled = true;
         if (this.dom.photoStatusMsg) this.dom.photoStatusMsg.classList.add('hidden');
 
         try {
+          if (this.photoRecognizeMode === 'local') {
+            const imgEl = this.dom.photoPreviewImg;
+            const quad = this.photoQuad || LocalSudokuOCR.getDefaultQuad(imgEl?.naturalWidth || 1, imgEl?.naturalHeight || 1);
+            const result = await LocalSudokuOCR.recognizeFromImage(imgEl, quad, (msg) => {
+              if (this.dom.photoScanText) this.dom.photoScanText.textContent = msg;
+            });
+
+            if (result.clueCount === 0) {
+              this.showPhotoStatus('未能识别出数字，请拖动 4 个绿点精准对准数独棋盘四角后再试。', 'error');
+              return;
+            }
+
+            const refUrl = result.warpedDataUrl || this.photoDataUrl;
+            this.closePhotoModal();
+            this.enterCustomMode(result.grid, refUrl);
+            this.showToast(`本地识图（${result.engine}）已提取 ${result.clueCount} 个数字，如有个别误识可对照原图微调后点「开始挑战」`, 'success');
+            return;
+          }
+
+          // Gemini AI 高精度识图模式
+          if (this.dom.photoScanText) {
+            this.dom.photoScanText.textContent = `Gemini (${getSavedGeminiModel()}) 正在识别 9×9 数独...`;
+          }
           const base64Data = this.photoDataUrl.split(',')[1];
           const prompt = `请仔细识别这张图片中的 9x9 标准数独题面。
 严格要求：
@@ -12037,7 +13087,7 @@ ${stepSummary}
 
           const grid = parsed.grid;
           if (!Array.isArray(grid) || grid.length !== 9 || grid.some((row) => !Array.isArray(row) || row.length !== 9)) {
-            this.showPhotoStatus('识别结果格式异常，请尝试重新拍摄或裁剪更清晰的棋盘图片。', 'error');
+            this.showPhotoStatus('识别结果格式异常，请尝试重新拍摄或切换为本地免费识图。', 'error');
             return;
           }
 
@@ -12061,7 +13111,7 @@ ${stepSummary}
           this.enterCustomMode(sanitized, refUrl);
           this.showToast(`AI 已识别 ${clueCount} 个已知数字并导入自定义盘面，请核对无误后点击「开始挑战」`, 'success');
         } catch (err) {
-          this.showPhotoStatus(`识别失败（${err.message || '网络或格式异常'}），请重试或直接手动/文本输入。`, 'error');
+          this.showPhotoStatus(`识别失败（${err.message || '网络或格式异常'}），您也可以切换至免密钥的「本地免费识图」。`, 'error');
         } finally {
           this.isRecognizingPhoto = false;
           if (this.dom.photoScanOverlay) this.dom.photoScanOverlay.classList.add('hidden');
