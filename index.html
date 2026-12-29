@@ -285,6 +285,18 @@
       box-shadow: inset 0 0 0 3px #4f46e5, 0 0 0 2px rgba(79, 70, 229, 0.25) !important;
       z-index: 5;
     }
+    /* 智能提示强弱链节点候选数：确保在空心圆环内清晰锐利、绝不被暗化 */
+    .note-item.note-hint-chain {
+      color: #0f172a !important;
+      background-color: rgba(255, 255, 255, 0.9) !important;
+      font-weight: 800 !important;
+      opacity: 1 !important;
+      z-index: 4;
+    }
+    .cell-selected .note-item.note-hint-chain {
+      color: #0f172a !important;
+      background-color: rgba(255, 255, 255, 0.96) !important;
+    }
 
     /* 玩家自定义单元格填色（保留清晰边框提示当前选中格） */
     .cell-user-colored.cell-selected {
@@ -1126,8 +1138,9 @@
             <span id="hint-target-legend" class="inline-flex items-center gap-1"><span id="hint-target-legend-dot" class="w-2 h-2 rounded-xs bg-amber-200 border border-amber-600 inline-block"></span><span id="hint-target-legend-text">目标</span></span>
             <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-emerald-200 border border-emerald-600 inline-block"></span>依据</span>
             <span id="hint-chain-legend" class="hidden items-center gap-1.5">
-              <span class="inline-flex items-center gap-0.5 font-semibold text-red-700"><span class="w-3 h-[2.5px] bg-red-600 inline-block rounded"></span>强链</span>
-              <span class="inline-flex items-center gap-0.5 font-semibold text-blue-700"><span class="w-3 border-t-[2.5px] border-dashed border-blue-700 inline-block"></span>弱链</span>
+              <span class="inline-flex items-center gap-0.5 font-semibold text-rose-700"><span class="w-3.5 h-[2.5px] bg-rose-600 inline-block rounded-full"></span>强链</span>
+              <span class="inline-flex items-center gap-0.5 font-semibold text-blue-700"><span class="w-3.5 border-t-[2.5px] border-dashed border-blue-600 inline-block"></span>弱链</span>
+              <span class="inline-flex items-center gap-0.5 font-semibold text-indigo-700"><span class="w-2.5 h-2.5 rounded-full border-2 border-indigo-600 bg-white inline-block"></span>链节点</span>
             </span>
           </div>
           <div class="flex items-center gap-1.5">
@@ -7528,70 +7541,84 @@
         this.activeHint = null;
         this.activeHintStepIdx = null;
         this.hintChainViewMode = 'all'; // progressive | step | all
-        // 拍照识别自定义题目状态
+        this.hintSuppressOtherHighlights = false;
+
+        // 拍照识别与原图对照状态
+        this.STORAGE_KEY_ACTIVE = 'sudoku_master_active_v2';
+        this.STORAGE_KEY_SLOTS = 'sudoku_master_slots_v2';
+        this.STORAGE_KEY_BEST = 'sudoku_master_best_v2';
+        this.STORAGE_KEY_REF_OPACITY = 'sudoku_master_ref_overlay_opacity_v1';
+
+        this.photoRecognizeMode = getSavedGeminiApiKey() ? 'ai' : 'local';
         this.photoDataUrl = null;
         this.photoMimeType = 'image/jpeg';
-        this.photoRecognizeMode = getSavedGeminiApiKey() ? 'ai' : 'local'; // local | ai
         this.photoQuad = null;
         this.photoQuadDragIdx = -1;
         this.cameraStream = null;
         this.isRecognizingPhoto = false;
-        this.customRefPhotoUrl = null;
-        this.refPhotoExpanded = false;
-        this.refCompareMode = 'side'; // side(电脑并排/手机上下) | overlay(叠图透视)
-        this.STORAGE_KEY_REF_OPACITY = 'sudoku_master_ref_overlay_opacity_v1';
-        this.refOverlayOpacity = this.loadSavedRefOverlayOpacity();
-        this.refPhotoOpenedAt = 0;
-        this.refControlInteractingAt = 0;
         this.pendingAiAction = null;
 
-        // 分享弹窗状态（支持原始题目 / 当前盘面，连续数字串与高清图片导出）
-        this.shareScope = 'original'; // original | current
-        this.shareEmptyChar = '0';    // '0' | '.'
-        this.shareIncludeMeta = true;
-        this.shareIncludeDigitString = false;
-        this.shareIncludeDate = true;
-        this.shareIncludeTime = true;
-        this.shareIncludeNotes = true;
-        this.shareIncludeDrawings = false;
-        this.shareLastCanvas = null;
-        this.shareLastDataUrl = null;
+        this.customRefPhotoUrl = null;
+        this.refPhotoExpanded = false;
+        this.refCompareMode = 'side'; // side | overlay
+        this.refPhotoOpenedAt = 0;
+        this.refControlInteractingAt = 0;
+        const savedOpacity = Number(SafeStorage.getItem(this.STORAGE_KEY_REF_OPACITY));
+        this.refOverlayOpacity = Number.isFinite(savedOpacity) && SafeStorage.getItem(this.STORAGE_KEY_REF_OPACITY) !== null
+          ? Math.max(0, Math.min(100, Math.round(savedOpacity)))
+          : 15;
 
-        // 统计与历史记录
-        this.mistakes = 0;
-        this.hintsUsed = 0;
-        this.checksUsed = 0;
+        // 历史记录、错误状态与统计
         this.history = [];
         this.redoStack = [];
         this.errorCells = new Set();
-
-        // 计时与最佳纪录
         this.seconds = 0;
+        this.mistakes = 0;
+        this.hintsUsed = 0;
         this.timerInterval = null;
-        this.systemClockInterval = null;
+        this.clockInterval = null;
         this.toastTimeout = null;
-        this.bestTimes = this.loadBestTimes();
-        this.STORAGE_KEY_ACTIVE = 'sudoku_master_active_save_v1';
-        this.STORAGE_KEY_SLOTS = 'sudoku_master_diff_slots_v1';
 
-        // DOM 引用缓存
-        this.cells = [];
-        this.numButtons = {};
-        this.brandIconImg = null;
+        // 分享弹窗配置
+        this.shareScope = 'original';
+        this.shareEmptyChar = '0';
+        this.shareIncludeMeta = true;
+        this.shareIncludeDate = true;
+        this.shareIncludeTime = true;
+        this.shareIncludeDigitString = false;
+        this.shareIncludeNotes = true;
+        this.shareIncludeDrawings = true;
+        this.shareLastCanvas = null;
+        this.shareLastDataUrl = '';
+
+        // 预加载同目录 favicon.png 原图供高清分享卡片使用
         this.brandIconLoaded = false;
-        this.cacheDOM();
-        this.preloadBrandIcon();
+        this.brandIconImg = new Image();
+        this.brandIconImg.onload = () => {
+          this.brandIconLoaded = true;
+          if (this.dom && this.dom.shareModal && !this.dom.shareModal.classList.contains('hidden')) {
+            this.renderShareCanvas();
+          }
+        };
+        this.brandIconImg.onerror = () => {
+          this.brandIconLoaded = false;
+        };
+        this.brandIconImg.src = './favicon.png';
+
+        this.cells = Array.from({ length: 9 }, () => Array(9).fill(null));
+        this.initDOM();
         this.buildBoardDOM();
         this.buildNumpadDOM();
         this.buildDrawPaletteDOM();
         this.bindEvents();
         this.startSystemClock();
+        this.syncRefOverlayOpacityUI();
         this.updateAiConfigUI();
-        this.syncWorkspaceLayout();
+        this.updateDrawPaletteUI();
+        this.updateDrawLayerUI();
 
-        // 优先尝试恢复自动存档；若无自动存档则立即开新局
         if (!this.restoreActiveAutoSave()) {
-          this.startNewGame(this.difficulty, { silent: true });
+          this.startNewGame('easy', { silent: true });
         }
       }
 
@@ -7616,72 +7643,17 @@
         };
       }
 
-      /**
-       * 预加载同目录 favicon.png 原图，供高清分享卡片直接绘制
-       */
-      preloadBrandIcon() {
-        const img = new Image();
-        img.onload = () => {
-          this.brandIconImg = img;
-          this.brandIconLoaded = true;
-          if (this.dom.shareModal && !this.dom.shareModal.classList.contains('hidden')) {
-            this.renderShareCanvas();
-          }
-        };
-        img.onerror = () => {
-          this.brandIconImg = null;
-          this.brandIconLoaded = false;
-        };
-        img.src = './favicon.png';
-      }
-
-      getActiveDrawLayer() {
-        return this.drawLayers[this.activeDrawLayerIndex] || this.drawLayers[0];
-      }
-
-      loadBestTimes() {
-        try {
-          const raw = SafeStorage.getItem('sudoku_master_best_times_v1');
-          const parsed = raw ? JSON.parse(raw) : {};
-          return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch (e) {
-          return {};
-        }
-      }
-
-      saveBestTimes() {
-        SafeStorage.setItem('sudoku_master_best_times_v1', JSON.stringify(this.bestTimes));
-      }
-
-      loadSavedRefOverlayOpacity() {
-        const raw = SafeStorage.getItem(this.STORAGE_KEY_REF_OPACITY);
-        if (raw === null || raw === '') return 15;
-        const n = Number(raw);
-        if (!Number.isFinite(n)) return 15;
-        return Math.max(0, Math.min(100, Math.round(n)));
-      }
-
-      saveRefOverlayOpacity(val) {
-        const clamped = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
-        this.refOverlayOpacity = clamped;
-        SafeStorage.setItem(this.STORAGE_KEY_REF_OPACITY, String(clamped));
-      }
-
-      cacheDOM() {
+      initDOM() {
         const $ = (id) => document.getElementById(id);
         this.dom = {
           workspace: $('main-workspace'),
-          boardColumn: $('board-column'),
-          boardWrapper: $('board-wrapper'),
           board: $('sudoku-board'),
+          boardWrapper: $('board-wrapper'),
           drawingOverlay: $('drawing-overlay'),
           pauseOverlay: $('pause-overlay'),
           btnResumeOverlay: $('btn-resume-overlay'),
-          controlsColumn: $('controls-column'),
 
-          systemDate: $('board-system-date'),
-          systemTime: $('board-system-time'),
-
+          // 顶部导航
           diffButtons: Array.from(document.querySelectorAll('.diff-btn')),
           btnNewGame: $('btn-new-game'),
           btnCustomMode: $('btn-custom-mode'),
@@ -7689,6 +7661,7 @@
           btnSaveManager: $('btn-save-manager'),
           btnShareModal: $('btn-share-modal'),
 
+          // Toast 提示条
           toastBanner: $('toast-banner'),
           toastContent: $('toast-content'),
           toastIcon: $('toast-icon'),
@@ -7696,6 +7669,9 @@
           toastAction: $('toast-action'),
           toastClose: $('toast-close'),
 
+          // 系统时钟与状态栏
+          boardSystemDate: $('board-system-date'),
+          boardSystemTime: $('board-system-time'),
           gameStatusBar: $('game-status-bar'),
           statusDifficulty: $('status-difficulty'),
           btnDifficultyScore: $('btn-difficulty-score'),
@@ -7705,13 +7681,13 @@
           statusBestTime: $('status-best-time'),
           toggleRealtimeError: $('toggle-realtime-error'),
           statusSaveIndicator: $('status-save-indicator'),
-          statusSaveDot: $('status-save-dot'),
           statusSaveText: $('status-save-text'),
           statusTimer: $('status-timer'),
           btnPause: $('btn-pause'),
           pauseIcon: $('pause-icon'),
           pauseLabel: $('pause-label'),
 
+          // 自定义状态栏与操作卡
           customStatusBar: $('custom-status-bar'),
           customValidityDot: $('custom-validity-dot'),
           customValidityText: $('custom-validity-text'),
@@ -7719,44 +7695,6 @@
           btnCustomScore: $('btn-custom-score'),
           customScoreText: $('custom-score-text'),
           customCountBadge: $('custom-count-badge'),
-
-          refOverlayToolbar: $('ref-overlay-toolbar'),
-          refModeButtons: Array.from(document.querySelectorAll('.ref-mode-btn')),
-          refOverlayPct: $('ref-overlay-pct'),
-          refOverlayRange: $('ref-overlay-range'),
-          btnRefPeek: $('btn-ref-peek'),
-          boardRefOverlay: $('board-ref-overlay'),
-          boardRefOverlayImg: $('board-ref-overlay-img'),
-          refPhotoComparePanel: $('ref-photo-compare-panel'),
-          refPhotoCompareHeader: $('ref-photo-compare-header'),
-          refPhotoCompareStage: $('ref-photo-compare-stage'),
-          refPhotoCompareImg: $('ref-photo-compare-img'),
-
-          hintColumn: $('hint-column'),
-          hintPanel: $('hint-panel'),
-          hintModeBadge: $('hint-mode-badge'),
-          hintModeBadgeText: $('hint-mode-badge-text'),
-          hintTechTags: $('hint-tech-tags'),
-          btnHintClose: $('btn-hint-close'),
-          hintSummaryBox: $('hint-summary-box'),
-          hintTargetPos: $('hint-target-pos'),
-          hintDigitPrefix: $('hint-digit-prefix'),
-          hintTargetDigit: $('hint-target-digit'),
-          btnHintPrev: $('btn-hint-prev'),
-          hintStepCounter: $('hint-step-counter'),
-          btnHintNext: $('btn-hint-next'),
-          hintChainToolbar: $('hint-chain-toolbar'),
-          hintChainCount: $('hint-chain-count'),
-          hintChainModeButtons: Array.from(document.querySelectorAll('.hint-chain-mode-btn')),
-          hintScrollBody: $('hint-scroll-body'),
-          hintExplanationList: $('hint-explanation-list'),
-          hintAiBox: $('hint-ai-box'),
-          hintTargetLegendDot: $('hint-target-legend-dot'),
-          hintTargetLegendText: $('hint-target-legend-text'),
-          hintChainLegend: $('hint-chain-legend'),
-          btnHintAiDetail: $('btn-hint-ai-detail'),
-          btnHintApply: $('btn-hint-apply'),
-
           customActions: $('custom-actions'),
           customTextInput: $('custom-text-input'),
           customTextCount: $('custom-text-count'),
@@ -7773,6 +7711,19 @@
           btnClearCustom: $('btn-clear-custom'),
           btnCancelCustom: $('btn-cancel-custom'),
 
+          // 原图对照与叠图透视
+          refPhotoComparePanel: $('ref-photo-compare-panel'),
+          refPhotoCompareStage: $('ref-photo-compare-stage'),
+          refPhotoCompareImg: $('ref-photo-compare-img'),
+          refOverlayToolbar: $('ref-overlay-toolbar'),
+          refOverlayRange: $('ref-overlay-range'),
+          refOverlayPct: $('ref-overlay-pct'),
+          btnRefPeek: $('btn-ref-peek'),
+          boardRefOverlay: $('board-ref-overlay'),
+          boardRefOverlayImg: $('board-ref-overlay-img'),
+          refModeButtons: Array.from(document.querySelectorAll('.ref-mode-btn')),
+
+          // 标准工具栏
           standardTools: $('standard-tools'),
           btnUndo: $('btn-undo'),
           undoCountBadge: $('undo-count-badge'),
@@ -7789,6 +7740,7 @@
           hintCountBadge: $('hint-count-badge'),
           btnHintElim: $('btn-hint-elim'),
 
+          // 底部切换卡（数字键盘 / 画图工具箱）
           studioCard: $('studio-card'),
           studioModeHeader: $('studio-mode-header'),
           btnModeNumpad: $('btn-mode-numpad'),
@@ -7810,17 +7762,13 @@
           notesBadge: $('notes-badge'),
           numpad: $('numpad'),
 
+          // 画图工具箱
           drawControlsBody: $('draw-controls-body'),
-          drawLayerWrap0: $('draw-layer-wrap-0'),
-          drawLayerWrap1: $('draw-layer-wrap-1'),
-          btnDrawLayer0: $('btn-draw-layer-0'),
-          btnDrawLayer1: $('btn-draw-layer-1'),
-          drawLayerCount0: $('draw-layer-count-0'),
-          drawLayerCount1: $('draw-layer-count-1'),
-          btnDrawLayerEye0: $('btn-draw-layer-eye-0'),
-          btnDrawLayerEye1: $('btn-draw-layer-eye-1'),
-          drawLayerEyeIcon0: $('draw-layer-eye-icon-0'),
-          drawLayerEyeIcon1: $('draw-layer-eye-icon-1'),
+          drawLayerWraps: [$('draw-layer-wrap-0'), $('draw-layer-wrap-1')],
+          btnDrawLayers: [$('btn-draw-layer-0'), $('btn-draw-layer-1')],
+          drawLayerCounts: [$('draw-layer-count-0'), $('draw-layer-count-1')],
+          btnDrawLayerEyes: [$('btn-draw-layer-eye-0'), $('btn-draw-layer-eye-1')],
+          drawLayerEyeIcons: [$('draw-layer-eye-icon-0'), $('draw-layer-eye-icon-1')],
           drawLayerStatus: $('draw-layer-status'),
           drawToolButtons: Array.from(document.querySelectorAll('.draw-tool-btn')),
           drawPalette: $('draw-palette'),
@@ -7832,8 +7780,33 @@
           btnDrawClear: $('btn-draw-clear'),
           btnDrawBackNumpad: $('btn-draw-back-numpad'),
 
+          // 智能提示面板
+          hintColumn: $('hint-column'),
+          hintPanel: $('hint-panel'),
+          hintModeBadge: $('hint-mode-badge'),
+          hintModeBadgeText: $('hint-mode-badge-text'),
+          hintTechTags: $('hint-tech-tags'),
+          btnHintClose: $('btn-hint-close'),
+          hintSummaryBox: $('hint-summary-box'),
+          hintTargetPos: $('hint-target-pos'),
+          hintDigitPrefix: $('hint-digit-prefix'),
+          hintTargetDigit: $('hint-target-digit'),
+          btnHintPrev: $('btn-hint-prev'),
+          hintStepCounter: $('hint-step-counter'),
+          btnHintNext: $('btn-hint-next'),
+          hintChainToolbar: $('hint-chain-toolbar'),
+          hintChainCount: $('hint-chain-count'),
+          hintChainModeButtons: Array.from(document.querySelectorAll('.hint-chain-mode-btn')),
+          hintExplanationList: $('hint-explanation-list'),
+          hintAiBox: $('hint-ai-box'),
+          hintTargetLegendDot: $('hint-target-legend-dot'),
+          hintTargetLegendText: $('hint-target-legend-text'),
+          hintChainLegend: $('hint-chain-legend'),
+          btnHintAiDetail: $('btn-hint-ai-detail'),
+          btnHintApply: $('btn-hint-apply'),
+
+          // 拍照识图弹窗
           photoModal: $('photo-modal'),
-          photoModalSubtitle: $('photo-modal-subtitle'),
           btnOpenAiSettings: $('btn-open-ai-settings'),
           photoAiStatusDot: $('photo-ai-status-dot'),
           photoAiStatusText: $('photo-ai-status-text'),
@@ -7856,7 +7829,6 @@
           photoCropToolbar: $('photo-crop-toolbar'),
           btnPhotoAutoQuad: $('btn-photo-auto-quad'),
           btnPhotoResetQuad: $('btn-photo-reset-quad'),
-          photoPreviewStage: $('photo-preview-stage'),
           photoPreviewImg: $('photo-preview-img'),
           photoCropOverlay: $('photo-crop-overlay'),
           photoScanOverlay: $('photo-scan-overlay'),
@@ -7866,20 +7838,20 @@
           btnPhotoReselect: $('btn-photo-reselect'),
           btnCopyGeminiPrompt: $('btn-copy-gemini-prompt'),
 
+          // AI 密钥设置弹窗
           aiSettingsModal: $('ai-settings-modal'),
           btnAiSettingsClose: $('btn-ai-settings-close'),
           aiSettingsContextTip: $('ai-settings-context-tip'),
           aiApiKeyInput: $('ai-api-key-input'),
           btnAiKeyToggleVis: $('btn-ai-key-toggle-vis'),
-          aiKeyEyeIcon: $('ai-key-eye-icon'),
           aiModelSelect: $('ai-model-select'),
           aiSettingsStatus: $('ai-settings-status'),
           btnAiSettingsSave: $('btn-ai-settings-save'),
           btnAiSettingsTest: $('btn-ai-settings-test'),
           btnAiSettingsClear: $('btn-ai-settings-clear'),
 
+          // 难度评分弹窗
           ratingModal: $('rating-modal'),
-          ratingModalSubtitle: $('rating-modal-subtitle'),
           btnRatingModalClose: $('btn-rating-modal-close'),
           ratingModalScore: $('rating-modal-score'),
           ratingModalGradeBadge: $('rating-modal-grade-badge'),
@@ -7891,6 +7863,7 @@
           ratingModalTotalSteps: $('rating-modal-total-steps'),
           ratingModalTechList: $('rating-modal-tech-list'),
 
+          // 通关成绩弹窗
           victoryModal: $('victory-modal'),
           modalDiff: $('modal-diff'),
           modalTime: $('modal-time'),
@@ -7900,8 +7873,8 @@
           modalShare: $('modal-share'),
           modalClose: $('modal-close'),
 
+          // 存档管理弹窗
           saveModal: $('save-modal'),
-          saveStorageEnvTip: $('save-storage-env-tip'),
           btnSaveModalClose: $('btn-save-modal-close'),
           saveSandboxNotice: $('save-sandbox-notice'),
           btnManualSaveSlot: $('btn-manual-save-slot'),
@@ -7913,8 +7886,8 @@
           btnExportSaveFile: $('btn-export-save-file'),
           btnImportSaveFile: $('btn-import-save-file'),
 
+          // 分享弹窗
           shareModal: $('share-modal'),
-          shareModalSubtitle: $('share-modal-subtitle'),
           btnShareModalClose: $('btn-share-modal-close'),
           btnShareScopeOriginal: $('btn-share-scope-original'),
           btnShareScopeCurrent: $('btn-share-scope-current'),
@@ -7941,7 +7914,6 @@
 
       buildBoardDOM() {
         this.dom.board.innerHTML = '';
-        this.cells = Array.from({ length: 9 }, () => Array(9).fill(null));
         for (let r = 0; r < 9; r++) {
           for (let c = 0; c < 9; c++) {
             const cell = document.createElement('div');
@@ -7958,73 +7930,57 @@
 
       buildNumpadDOM() {
         this.dom.numpad.innerHTML = '';
-        this.numButtons = {};
+        this.numpadButtons = {};
         for (let d = 1; d <= 9; d++) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'numpad-key';
-          btn.dataset.num = String(d);
+          btn.dataset.digit = String(d);
           btn.innerHTML = `
-            <span id="num-lock-pin-${d}" class="hidden absolute top-1 right-1 text-white/90">
+            <span id="num-lock-${d}" class="hidden absolute top-1 right-1.5 text-[10px] leading-none opacity-90">
               <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
             </span>
             <span id="num-digit-${d}" class="text-lg sm:text-xl font-bold leading-none tabular-nums">${d}</span>
-            <span id="remain-${d}" class="text-[10px] font-medium opacity-70 mt-1 tabular-nums">9</span>
+            <span id="remain-${d}" class="mt-1 text-[10px] sm:text-[11px] font-medium leading-none opacity-70 tabular-nums">9</span>
           `;
           btn.addEventListener('click', () => this.handleNumpadClick(d));
           this.dom.numpad.appendChild(btn);
-          this.numButtons[d] = btn;
+          this.numpadButtons[d] = btn;
         }
       }
 
       buildDrawPaletteDOM() {
         this.dom.drawPalette.innerHTML = '';
-        for (const col of this.drawColors) {
+        this.drawColorButtons = {};
+        this.drawColors.forEach((c) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.dataset.drawColor = col.id;
-          btn.title = col.name;
+          btn.title = c.name;
+          btn.dataset.colorId = c.id;
           btn.className = 'w-6 h-6 rounded-full border-2 border-white shadow-sm transition-transform hover:scale-110';
-          btn.style.backgroundColor = col.stroke;
+          btn.style.backgroundColor = c.stroke;
           btn.addEventListener('click', () => {
-            this.activeDrawColorId = col.id;
+            this.activeDrawColorId = c.id;
             this.updateDrawPaletteUI();
           });
           this.dom.drawPalette.appendChild(btn);
-        }
-        this.updateDrawPaletteUI();
-      }
-
-      startSystemClock() {
-        const update = () => {
-          const now = new Date();
-          const days = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-          const y = now.getFullYear();
-          const m = String(now.getMonth() + 1).padStart(2, '0');
-          const d = String(now.getDate()).padStart(2, '0');
-          const hh = String(now.getHours()).padStart(2, '0');
-          const mm = String(now.getMinutes()).padStart(2, '0');
-          const ss = String(now.getSeconds()).padStart(2, '0');
-          if (this.dom.systemDate) this.dom.systemDate.textContent = `${y}年${m}月${d}日 ${days[now.getDay()]}`;
-          if (this.dom.systemTime) this.dom.systemTime.textContent = `${hh}:${mm}:${ss}`;
-        };
-        update();
-        if (this.systemClockInterval) clearInterval(this.systemClockInterval);
-        this.systemClockInterval = setInterval(update, 1000);
+          this.drawColorButtons[c.id] = btn;
+        });
       }
 
       bindEvents() {
-        // 难度按钮与新游戏
+        // 难度切换与顶部主操作
         this.dom.diffButtons.forEach((btn) => {
           btn.addEventListener('click', () => {
             const diff = btn.dataset.diff;
-            if (this.customMode) this.exitCustomMode(true);
+            if (this.customMode) this.exitCustomMode(false);
             this.startNewGame(diff);
           });
         });
         this.dom.btnNewGame.addEventListener('click', () => {
-          if (this.customMode) this.exitCustomMode(true);
-          this.startNewGame(this.difficulty === 'custom' ? 'easy' : this.difficulty);
+          if (this.customMode) this.exitCustomMode(false);
+          const nextDiff = this.difficulty === 'custom' ? 'easy' : this.difficulty;
+          this.startNewGame(nextDiff);
         });
         this.dom.btnCustomMode.addEventListener('click', () => {
           if (this.customMode) this.exitCustomMode(true);
@@ -8033,29 +7989,27 @@
         this.dom.btnPhotoImport.addEventListener('click', () => this.openPhotoModal());
         this.dom.btnSaveManager.addEventListener('click', () => this.openSaveModal());
         this.dom.btnShareModal.addEventListener('click', () => this.openShareModal());
-
-        // Toast 关闭
         this.dom.toastClose.addEventListener('click', () => this.hideToast());
 
-        // 状态栏按钮
+        // 状态栏交互
+        this.dom.btnDifficultyScore.addEventListener('click', () => this.openRatingModal(this.currentRating));
+        this.dom.btnCustomScore.addEventListener('click', () => this.openRatingModal(this.customRating));
+        this.dom.statusSaveIndicator.addEventListener('click', () => this.openSaveModal());
         this.dom.toggleRealtimeError.addEventListener('change', (e) => {
           this.realtimeError = Boolean(e.target.checked);
           this.recomputeErrors();
-          this.renderBoard();
           this.updateToolbarBadges();
+          this.renderBoard();
           this.autoSaveActiveGame();
         });
         this.dom.btnPause.addEventListener('click', () => this.togglePause());
         this.dom.btnResumeOverlay.addEventListener('click', () => this.togglePause(false));
-        this.dom.statusSaveIndicator.addEventListener('click', () => this.openSaveModal());
-        this.dom.btnDifficultyScore.addEventListener('click', () => this.openRatingModal(this.currentRating));
-        this.dom.btnCustomScore.addEventListener('click', () => this.openRatingModal(this.customRating));
 
-        // 标准游玩工具栏
+        // 标准工具栏
         this.dom.btnUndo.addEventListener('click', () => this.undo());
         this.dom.btnRedo.addEventListener('click', () => this.redo());
-        this.dom.btnErase.addEventListener('click', () => this.eraseSelected());
-        this.dom.btnClearErrors.addEventListener('click', () => this.clearAllErrorCells());
+        this.dom.btnErase.addEventListener('click', () => this.eraseSelectedCell());
+        this.dom.btnClearErrors.addEventListener('click', () => this.clearErrorCells());
         this.dom.btnAutoCandidates.addEventListener('click', () => this.autoFillCandidates());
         this.dom.btnClearCandidates.addEventListener('click', () => this.clearAllCandidates());
         this.dom.btnFillSingles.addEventListener('click', () => this.fillSingleCandidates(false));
@@ -8063,19 +8017,24 @@
         this.dom.btnHint.addEventListener('click', () => this.requestHint('fill'));
         this.dom.btnHintElim.addEventListener('click', () => this.requestHint('elim'));
 
-        // 锁定数字 / 笔记 / 模式切换 / 画图工具箱
+        // 数字键盘 / 画图切换卡
+        this.dom.btnModeNumpad.addEventListener('click', () => this.setDrawMode(false));
+        this.dom.btnToggleDraw.addEventListener('click', () => this.setDrawMode(true));
+        this.dom.btnDrawBackNumpad.addEventListener('click', () => this.setDrawMode(false));
+        this.dom.btnDrawVisibility.addEventListener('click', () => this.toggleDrawVisibility());
         this.dom.btnDigitLock.addEventListener('click', () => this.toggleDigitLockMode());
         this.dom.btnNotes.addEventListener('click', () => this.toggleNotesMode());
-        this.dom.btnModeNumpad.addEventListener('click', () => this.setDrawMode(false));
-        this.dom.btnToggleDraw.addEventListener('click', () => this.toggleDrawMode());
-        this.dom.btnDrawVisibility.addEventListener('click', () => this.toggleDrawVisibility());
-        this.dom.btnDrawBackNumpad.addEventListener('click', () => this.setDrawMode(false));
 
-        this.dom.btnDrawLayer0.addEventListener('click', () => this.setActiveDrawLayer(0));
-        this.dom.btnDrawLayer1.addEventListener('click', () => this.setActiveDrawLayer(1));
-        this.dom.btnDrawLayerEye0.addEventListener('click', () => this.toggleLayerVisibility(0));
-        this.dom.btnDrawLayerEye1.addEventListener('click', () => this.toggleLayerVisibility(1));
-
+        // 画图工具与双图层
+        this.dom.btnDrawLayers.forEach((btn, idx) => {
+          btn.addEventListener('click', () => this.setActiveDrawLayer(idx));
+        });
+        this.dom.btnDrawLayerEyes.forEach((btn, idx) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.toggleLayerVisibility(idx);
+          });
+        });
         this.dom.drawToolButtons.forEach((btn) => {
           btn.addEventListener('click', () => this.setDrawTool(btn.dataset.drawTool));
         });
@@ -8084,7 +8043,8 @@
         this.dom.btnDrawClear.addEventListener('click', () => this.clearAllDrawings());
 
         // SVG 画布指针事件
-        this.dom.drawingOverlay.addEventListener('pointerdown', (e) => this.handleDrawPointerDown(e));
+        const svg = this.dom.drawingOverlay;
+        svg.addEventListener('pointerdown', (e) => this.handleDrawPointerDown(e));
         window.addEventListener('pointermove', (e) => {
           this.handleDrawPointerMove(e);
           this.handlePhotoQuadPointerMove(e);
@@ -8102,17 +8062,18 @@
         this.dom.btnHintClose.addEventListener('click', () => this.clearActiveHint());
         this.dom.btnHintPrev.addEventListener('click', () => this.stepHintFocus(-1));
         this.dom.btnHintNext.addEventListener('click', () => this.stepHintFocus(1));
+        this.dom.btnHintApply.addEventListener('click', () => this.applyActiveHint());
+        this.dom.btnHintAiDetail.addEventListener('click', () => this.requestAiHintExplanation());
         this.dom.hintChainModeButtons.forEach((btn) => {
           btn.addEventListener('click', () => {
             this.hintChainViewMode = btn.dataset.chainMode || 'all';
             this.updateHintChainToolbarUI();
+            this.renderBoard();
             this.renderDrawings();
           });
         });
-        this.dom.btnHintApply.addEventListener('click', () => this.applyActiveHint());
-        this.dom.btnHintAiDetail.addEventListener('click', () => this.requestAiHintExplanation());
 
-        // 自定义出题面板事件
+        // 自定义出题操作
         this.dom.customTextInput.addEventListener('input', () => this.updateCustomTextCount());
         this.dom.btnApplyCustomText.addEventListener('click', () => this.applyCustomTextImport());
         this.dom.btnExportCustomText.addEventListener('click', () => this.copyCustomBoardString());
@@ -8122,93 +8083,68 @@
         this.dom.btnClearCustom.addEventListener('click', () => this.clearCustomBoard());
         this.dom.btnCancelCustom.addEventListener('click', () => this.exitCustomMode(true));
 
-        // 原图对照控制事件
-        const toggleRefFromThumb = (e) => {
-          if (e) e.stopPropagation();
+        // 原图对照展开/缩小与叠图透视控制
+        const toggleRefExpand = (e) => {
+          e.stopPropagation();
           this.markRefControlInteraction();
-          this.setRefPhotoExpanded(!this.refPhotoExpanded);
+          this.setRefPhotoExpanded(!this.refPhotoExpanded, { pulseThumb: true });
         };
-        this.dom.customPhotoRef.addEventListener('click', toggleRefFromThumb);
-        this.dom.customPhotoRef.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            toggleRefFromThumb(e);
-          }
-        });
-        this.dom.btnViewRefPhoto.addEventListener('click', toggleRefFromThumb);
-        this.dom.btnCustomBarRefPhoto.addEventListener('click', toggleRefFromThumb);
-
+        this.dom.customPhotoRef.addEventListener('click', toggleRefExpand);
+        this.dom.btnViewRefPhoto.addEventListener('click', toggleRefExpand);
+        this.dom.btnCustomBarRefPhoto.addEventListener('click', toggleRefExpand);
         this.dom.refModeButtons.forEach((btn) => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             this.markRefControlInteraction();
-            this.setRefCompareMode(btn.dataset.refMode || 'side');
+            this.setRefCompareMode(btn.dataset.refMode);
           });
         });
-
-        this.dom.refOverlayRange.value = String(this.refOverlayOpacity);
-        this.dom.refOverlayPct.textContent = `${this.refOverlayOpacity}%`;
-        this.dom.boardRefOverlayImg.style.opacity = String(this.refOverlayOpacity / 100);
-
-        this.dom.refOverlayRange.addEventListener('pointerdown', (e) => {
-          e.stopPropagation();
-          this.markRefControlInteraction();
-        });
+        this.dom.refOverlayRange.addEventListener('pointerdown', () => this.markRefControlInteraction());
         this.dom.refOverlayRange.addEventListener('input', (e) => {
-          e.stopPropagation();
           this.markRefControlInteraction();
-          const val = Number(e.target.value);
-          this.saveRefOverlayOpacity(val);
-          this.dom.refOverlayPct.textContent = `${this.refOverlayOpacity}%`;
-          this.dom.boardRefOverlayImg.style.opacity = String(this.refOverlayOpacity / 100);
+          const val = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+          this.refOverlayOpacity = val;
+          SafeStorage.setItem(this.STORAGE_KEY_REF_OPACITY, String(val));
+          this.syncRefOverlayOpacityUI();
         });
 
-        // 「按住看原图」指针捕获闪切
+        // 按住看原图（支持鼠标/触屏指针捕获，阻止长按弹出系统菜单）
         const startPeek = (e) => {
           e.preventDefault();
           e.stopPropagation();
           this.markRefControlInteraction();
-          try {
-            if (e.pointerId !== undefined) this.dom.btnRefPeek.setPointerCapture(e.pointerId);
-          } catch (err) {}
-          this.dom.boardRefOverlayImg.style.opacity = '0.96';
+          if (e.pointerId !== undefined && this.dom.btnRefPeek.setPointerCapture) {
+            try { this.dom.btnRefPeek.setPointerCapture(e.pointerId); } catch (err) {}
+          }
+          this.dom.boardRefOverlayImg.style.opacity = '1';
           this.dom.btnRefPeek.classList.add('bg-emerald-600', 'text-white', 'border-emerald-700');
         };
         const endPeek = (e) => {
           if (e) e.stopPropagation();
           this.markRefControlInteraction();
-          try {
-            if (e && e.pointerId !== undefined && this.dom.btnRefPeek.hasPointerCapture(e.pointerId)) {
-              this.dom.btnRefPeek.releasePointerCapture(e.pointerId);
-            }
-          } catch (err) {}
           this.dom.boardRefOverlayImg.style.opacity = String(this.refOverlayOpacity / 100);
           this.dom.btnRefPeek.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-700');
         };
         this.dom.btnRefPeek.addEventListener('pointerdown', startPeek);
         this.dom.btnRefPeek.addEventListener('pointerup', endPeek);
         this.dom.btnRefPeek.addEventListener('pointercancel', endPeek);
-        this.dom.btnRefPeek.addEventListener('lostpointercapture', endPeek);
         this.dom.btnRefPeek.addEventListener('contextmenu', (e) => e.preventDefault());
 
-        // 全局点击：展开原图对照时点击任意处立即缩小；点击棋盘外空白取消选中格
+        // 点击页面任意非控制区处立即缩小原图；普通游玩下点击棋盘外部空白清除选格与同数高亮
         document.addEventListener('click', (e) => {
           if (this.refPhotoExpanded) {
-            const now = Date.now();
-            if (now - this.refPhotoOpenedAt < 220 || now - this.refControlInteractingAt < 220) {
-              return;
-            }
-            const keepOpenEl = e.target && e.target.closest ? e.target.closest('[data-ref-keep-open="true"]') : null;
-            if (!keepOpenEl) {
-              this.setRefPhotoExpanded(false, { pulseThumb: true });
-              return;
-            }
+            if (Date.now() - this.refPhotoOpenedAt < 260) return;
+            if (Date.now() - this.refControlInteractingAt < 260) return;
+            if (e.target && e.target.closest && e.target.closest('[data-ref-keep-open="true"]')) return;
+            this.setRefPhotoExpanded(false, { pulseThumb: true });
+            return;
           }
 
-          if (!this.drawMode && !this.customMode && this.selected) {
-            const insideBoard = e.target.closest && e.target.closest('#board-wrapper');
-            const insideControls = e.target.closest && e.target.closest('#controls-column, #hint-column, #app-header, [id$="-modal"]');
-            if (!insideBoard && !insideControls) {
+          if (!this.customMode && !this.drawMode && !this.isPaused) {
+            const insideInteractive = e.target && e.target.closest && e.target.closest(
+              '#board-wrapper, #controls-column, #hint-column, #app-header, #toast-banner, .fixed'
+            );
+            if (!insideInteractive) {
               this.selected = null;
               this.suppressSameNumHighlight = true;
               this.renderBoard();
@@ -8216,45 +8152,38 @@
           }
         });
 
-        // 拍照识题弹窗事件
+        // 拍照识图弹窗
         this.dom.btnPhotoModalClose.addEventListener('click', () => this.closePhotoModal());
-        this.dom.btnOpenAiSettings.addEventListener('click', () => this.openAiSettingsModal());
+        this.dom.photoModal.addEventListener('click', (e) => {
+          if (e.target === this.dom.photoModal) this.closePhotoModal();
+        });
+        this.dom.btnOpenAiSettings.addEventListener('click', () => this.openAiSettingsModal('photo'));
         this.dom.btnPhotoOpenAiSettingsInline.addEventListener('click', () => this.openAiSettingsModal('photo'));
         this.dom.btnPhotoModeLocal.addEventListener('click', () => this.setPhotoRecognizeMode('local'));
         this.dom.btnPhotoModeAi.addEventListener('click', () => this.setPhotoRecognizeMode('ai'));
         this.dom.btnOpenCamera.addEventListener('click', () => this.startLiveCamera());
-        this.dom.btnCameraSnap.addEventListener('click', () => this.captureFromCamera());
-        this.dom.btnCameraCancel.addEventListener('click', () => this.resetPhotoModalView());
         this.dom.btnTriggerCapture.addEventListener('click', () => this.dom.photoGalleryInput.click());
         this.dom.photoFileInput.addEventListener('change', (e) => this.handlePhotoFileSelected(e));
         this.dom.photoGalleryInput.addEventListener('change', (e) => this.handlePhotoFileSelected(e));
-        this.dom.btnPhotoReselect.addEventListener('click', () => this.resetPhotoModalView());
+        this.dom.btnCameraSnap.addEventListener('click', () => this.captureFromCamera());
+        this.dom.btnCameraCancel.addEventListener('click', () => this.resetPhotoModalView());
         this.dom.btnPhotoAutoQuad.addEventListener('click', () => this.autoAlignPhotoQuad());
         this.dom.btnPhotoResetQuad.addEventListener('click', () => this.resetPhotoQuad());
-        this.dom.btnStartRecognize.addEventListener('click', () => this.recognizePhotoPuzzle());
-        this.dom.btnCopyGeminiPrompt.addEventListener('click', () => {
-          const prompt = '请识别图中的 9×9 数独，按从左到右、从上到下输出一行 81 位连续数字，空格用 0 表示，只输出这 81 位数字不要其他任何文字或标点。';
-          this.copyToClipboard(prompt, '已复制识题提示词，可直接发给 Gemini App 拍照出串');
-        });
         this.dom.photoCropOverlay.addEventListener('pointerdown', (e) => this.handlePhotoQuadPointerDown(e));
+        this.dom.btnStartRecognize.addEventListener('click', () => this.recognizePhotoPuzzle());
+        this.dom.btnPhotoReselect.addEventListener('click', () => this.resetPhotoModalView());
+        this.dom.btnCopyGeminiPrompt.addEventListener('click', () => {
+          this.copyToClipboard(
+            '请识别图片中的 9×9 数独棋盘，仅提取题面印刷已知大数字（忽略手写草稿小数字），按从左到右、从上到下严格输出一行 81 位连续数字，空格用 0 表示，不要输出任何其他文字。',
+            '已复制识题提示词，可直接去 Gemini 拍照贴词获取 81 位串'
+          );
+        });
 
-        // 拖拽与粘贴截图到拍照弹窗
-        this.dom.photoDropzone.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          this.dom.photoDropzone.classList.add('border-indigo-500', 'bg-indigo-50/40');
-        });
-        this.dom.photoDropzone.addEventListener('dragleave', () => {
-          this.dom.photoDropzone.classList.remove('border-indigo-500', 'bg-indigo-50/40');
-        });
-        this.dom.photoDropzone.addEventListener('drop', (e) => {
-          e.preventDefault();
-          this.dom.photoDropzone.classList.remove('border-indigo-500', 'bg-indigo-50/40');
-          const file = e.dataTransfer?.files?.[0];
-          if (file && file.type.startsWith('image/')) this.readPhotoFile(file);
-        });
-        window.addEventListener('paste', (e) => {
+        // 剪贴板粘贴图片导入（拍照弹窗打开时）
+        document.addEventListener('paste', (e) => {
           if (this.dom.photoModal.classList.contains('hidden')) return;
-          const items = e.clipboardData?.items || [];
+          const items = e.clipboardData?.items;
+          if (!items) return;
           for (const item of items) {
             if (item.type && item.type.startsWith('image/')) {
               const file = item.getAsFile();
@@ -8267,23 +8196,25 @@
           }
         });
 
-        // AI 密钥设置弹窗事件
+        // AI 密钥设置弹窗
         this.dom.btnAiSettingsClose.addEventListener('click', () => this.closeAiSettingsModal());
+        this.dom.aiSettingsModal.addEventListener('click', (e) => {
+          if (e.target === this.dom.aiSettingsModal) this.closeAiSettingsModal();
+        });
         this.dom.btnAiKeyToggleVis.addEventListener('click', () => {
-          const inp = this.dom.aiApiKeyInput;
-          inp.type = inp.type === 'password' ? 'text' : 'password';
+          this.dom.aiApiKeyInput.type = this.dom.aiApiKeyInput.type === 'password' ? 'text' : 'password';
         });
         this.dom.btnAiSettingsSave.addEventListener('click', () => this.saveAiSettings());
         this.dom.btnAiSettingsTest.addEventListener('click', () => this.testAiSettingsConnection());
         this.dom.btnAiSettingsClear.addEventListener('click', () => this.clearAiSettings());
 
-        // 难度报告弹窗
+        // 难度评分弹窗
         this.dom.btnRatingModalClose.addEventListener('click', () => this.closeRatingModal());
         this.dom.ratingModal.addEventListener('click', (e) => {
           if (e.target === this.dom.ratingModal) this.closeRatingModal();
         });
 
-        // 通关弹窗
+        // 通关成绩弹窗
         this.dom.modalNewGame.addEventListener('click', () => {
           this.closeVictoryModal();
           this.startNewGame(this.difficulty === 'custom' ? 'easy' : this.difficulty);
@@ -8293,6 +8224,9 @@
           this.openShareModal('current');
         });
         this.dom.modalClose.addEventListener('click', () => this.closeVictoryModal());
+        this.dom.victoryModal.addEventListener('click', (e) => {
+          if (e.target === this.dom.victoryModal) this.closeVictoryModal();
+        });
 
         // 存档管理弹窗
         this.dom.btnSaveModalClose.addEventListener('click', () => this.closeSaveModal());
@@ -8315,46 +8249,51 @@
         this.dom.btnShareScopeCurrent.addEventListener('click', () => this.setShareScope('current'));
         this.dom.btnShareChar0.addEventListener('click', () => this.setShareEmptyChar('0'));
         this.dom.btnShareCharDot.addEventListener('click', () => this.setShareEmptyChar('.'));
-        this.dom.btnCopyShareString.addEventListener('click', () => {
-          this.copyToClipboard(this.getShareDigitString(), '已复制 81 位连续数字串');
-        });
-        this.dom.btnCopyShareText.addEventListener('click', () => {
-          this.copyToClipboard(this.getShareRichText(), '已复制带难度评分的分享文案');
-        });
-        const onShareOptChange = () => {
-          this.shareIncludeMeta = this.dom.shareOptMeta.checked;
-          this.shareIncludeDate = this.dom.shareOptDate.checked;
-          this.shareIncludeTime = this.dom.shareOptTime.checked;
-          this.shareIncludeDigitString = this.dom.shareOptDigitString.checked;
-          this.shareIncludeNotes = this.dom.shareOptNotes.checked;
-          this.shareIncludeDrawings = this.dom.shareOptDrawings.checked;
-          this.renderShareCanvas();
+        this.dom.btnCopyShareString.addEventListener('click', () => this.copyToClipboard(this.getShareDigitString(), '已复制 81 位连续数字串'));
+        this.dom.btnCopyShareText.addEventListener('click', () => this.copyToClipboard(this.getShareRichText(), '已复制带难度评分的分享文案'));
+        const bindShareOpt = (el, prop) => {
+          el.addEventListener('change', (e) => {
+            this[prop] = Boolean(e.target.checked);
+            this.renderShareCanvas();
+          });
         };
-        [
-          this.dom.shareOptMeta,
-          this.dom.shareOptDate,
-          this.dom.shareOptTime,
-          this.dom.shareOptDigitString,
-          this.dom.shareOptNotes,
-          this.dom.shareOptDrawings
-        ].forEach((el) => el.addEventListener('change', onShareOptChange));
+        bindShareOpt(this.dom.shareOptMeta, 'shareIncludeMeta');
+        bindShareOpt(this.dom.shareOptDate, 'shareIncludeDate');
+        bindShareOpt(this.dom.shareOptTime, 'shareIncludeTime');
+        bindShareOpt(this.dom.shareOptDigitString, 'shareIncludeDigitString');
+        bindShareOpt(this.dom.shareOptNotes, 'shareIncludeNotes');
+        bindShareOpt(this.dom.shareOptDrawings, 'shareIncludeDrawings');
         this.dom.btnDownloadShareImg.addEventListener('click', () => this.downloadShareImage());
         this.dom.btnCopyShareImg.addEventListener('click', () => this.copyShareImage());
         this.dom.btnNativeShareImg.addEventListener('click', () => this.nativeShareImage());
 
-        // 全局键盘快捷键
-        window.addEventListener('keydown', (e) => this.handleKeydown(e));
-        window.addEventListener('resize', () => this.syncWorkspaceLayout());
+        // 键盘快捷键与窗口缩放
+        window.addEventListener('keydown', (e) => this.handleKeyDown(e));
+        window.addEventListener('resize', () => {
+          this.syncWorkspaceLayout();
+          this.renderDrawings();
+        });
       }
 
-      handleKeydown(e) {
-        const tag = (e.target && e.target.tagName || '').toLowerCase();
+      syncRefOverlayOpacityUI() {
+        const val = Math.max(0, Math.min(100, Number(this.refOverlayOpacity)));
+        this.dom.refOverlayRange.value = String(val);
+        this.dom.refOverlayPct.textContent = `${val}%`;
+        this.dom.boardRefOverlayImg.style.opacity = String(val / 100);
+      }
+
+      handleKeyDown(e) {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
         if (tag === 'input' || tag === 'textarea' || tag === 'select') {
           if (e.key === 'Escape') e.target.blur();
           return;
         }
 
-        if (e.key === 'Escape') {
+        const key = e.key;
+        const lower = key.toLowerCase();
+
+        // Escape 逐层关闭弹窗/原图对照/提示/画图/锁定
+        if (key === 'Escape') {
           if (!this.dom.aiSettingsModal.classList.contains('hidden')) { this.closeAiSettingsModal(); return; }
           if (!this.dom.photoModal.classList.contains('hidden')) { this.closePhotoModal(); return; }
           if (!this.dom.ratingModal.classList.contains('hidden')) { this.closeRatingModal(); return; }
@@ -8362,56 +8301,43 @@
           if (!this.dom.shareModal.classList.contains('hidden')) { this.closeShareModal(); return; }
           if (!this.dom.victoryModal.classList.contains('hidden')) { this.closeVictoryModal(); return; }
           if (this.refPhotoExpanded) { this.setRefPhotoExpanded(false, { pulseThumb: true }); return; }
-          if (this.drawMode) { this.setDrawMode(false); return; }
           if (this.activeHint) { this.clearActiveHint(); return; }
+          if (this.drawMode) { this.setDrawMode(false); return; }
           if (this.digitLockMode) { this.toggleDigitLockMode(false); return; }
           return;
         }
 
-        if (this.isPaused) return;
+        // 若任意弹窗打开，屏蔽盘面快捷键
+        const anyModalOpen = [
+          this.dom.photoModal, this.dom.aiSettingsModal, this.dom.ratingModal,
+          this.dom.victoryModal, this.dom.saveModal, this.dom.shareModal
+        ].some((m) => m && !m.classList.contains('hidden'));
+        if (anyModalOpen || this.isPaused) return;
 
-        // Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z
-        if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-          const k = e.key.toLowerCase();
-          if (k === 'z' && !e.shiftKey) {
-            e.preventDefault();
-            if (this.drawMode) this.undoDraw();
+        // Ctrl/Cmd + Z / Y 撤销与前进
+        if ((e.ctrlKey || e.metaKey) && lower === 'z') {
+          e.preventDefault();
+          if (this.drawMode) {
+            if (e.shiftKey) this.redoDraw();
+            else this.undoDraw();
+          } else if (!this.customMode) {
+            if (e.shiftKey) this.redo();
             else this.undo();
-            return;
-          }
-          if (k === 'y' || (k === 'z' && e.shiftKey)) {
-            e.preventDefault();
-            if (this.drawMode) this.redoDraw();
-            else this.redo();
-            return;
           }
           return;
         }
-
-        if (e.shiftKey && (e.key === 'Backspace' || e.key === 'Delete')) {
+        if ((e.ctrlKey || e.metaKey) && lower === 'y') {
           e.preventDefault();
-          if (!this.customMode) this.clearAllErrorCells();
+          if (this.drawMode) this.redoDraw();
+          else if (!this.customMode) this.redo();
           return;
         }
 
-        if (/^[1-9]$/.test(e.key)) {
-          e.preventDefault();
-          this.handleNumpadClick(Number(e.key));
-          return;
-        }
-
-        if (e.key === '0' || e.key === 'Backspace' || e.key === 'Delete') {
-          e.preventDefault();
-          this.eraseSelected();
-          return;
-        }
-
-        const key = e.key.toLowerCase();
+        // 方向键 / WASD 移动光标
         const moveMap = {
-          arrowup: [-1, 0], w: [-1, 0],
-          arrowdown: [1, 0], s: [1, 0],
-          arrowleft: [0, -1], a: [0, -1],
-          arrowright: [0, 1], d: [0, 1]
+          ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
+          w: [-1, 0], s: [1, 0], a: [0, -1], d: [0, 1],
+          W: [-1, 0], S: [1, 0], A: [0, -1], D: [0, 1]
         };
         if (moveMap[key]) {
           e.preventDefault();
@@ -8421,100 +8347,83 @@
           this.selected = { r: nr, c: nc };
           this.lastSelected = { r: nr, c: nc };
           this.suppressSameNumHighlight = false;
+          this.hintSuppressOtherHighlights = false;
           this.renderBoard();
+          return;
+        }
+
+        // 数字键 1-9
+        if (key >= '1' && key <= '9') {
+          e.preventDefault();
+          this.handleNumpadClick(Number(key));
+          return;
+        }
+
+        // 擦除 / Shift+擦除清除全部错数
+        if (key === 'Backspace' || key === 'Delete' || key === '0') {
+          e.preventDefault();
+          if (!this.customMode && e.shiftKey && (key === 'Backspace' || key === 'Delete')) {
+            this.clearErrorCells();
+          } else {
+            this.eraseSelectedCell();
+          }
           return;
         }
 
         if (this.customMode) return;
 
-        if (key === 'l') { e.preventDefault(); this.toggleDigitLockMode(); }
-        else if (key === 'n') { e.preventDefault(); this.toggleNotesMode(); }
-        else if (key === 'p') { e.preventDefault(); this.toggleDrawMode(); }
-        else if (key === 'c') { e.preventDefault(); this.autoFillCandidates(); }
-        else if (key === 'x') { e.preventDefault(); this.clearAllCandidates(); }
-        else if (key === 'f') { e.preventDefault(); this.fillSingleCandidates(false); }
-        else if (key === 'g') { e.preventDefault(); this.fillSingleCandidates(true); }
-        else if (key === 'h') { e.preventDefault(); this.requestHint('fill'); }
-        else if (key === 'e') { e.preventDefault(); this.requestHint('elim'); }
+        if (lower === 'l') { e.preventDefault(); this.toggleDigitLockMode(); return; }
+        if (lower === 'n') { e.preventDefault(); this.toggleNotesMode(); return; }
+        if (lower === 'p') { e.preventDefault(); this.toggleDrawMode(); return; }
+        if (lower === 'c') { e.preventDefault(); this.autoFillCandidates(); return; }
+        if (lower === 'x') { e.preventDefault(); this.clearAllCandidates(); return; }
+        if (lower === 'f') { e.preventDefault(); this.fillSingleCandidates(false); return; }
+        if (lower === 'g') { e.preventDefault(); this.fillSingleCandidates(true); return; }
+        if (lower === 'h') { e.preventDefault(); this.requestHint('fill'); return; }
+        if (lower === 'e') { e.preventDefault(); this.requestHint('elim'); return; }
       }
 
-      // ===================== 核心开局与计时 =====================
+      // ===================== 时钟、计时器与对局控制 =====================
 
-      startNewGame(difficulty = 'easy', opts = {}) {
-        this.difficulty = difficulty;
-        this.customMode = false;
-        this.setRefPhotoExpanded(false);
-        this.setDrawMode(false, { silent: true });
-        this.clearActiveHint(true);
-        this.toggleDigitLockMode(false, { silent: true });
-        this.notesMode = false;
-        this.isPaused = false;
-        this.isCompleted = false;
-        this.mistakes = 0;
-        this.hintsUsed = 0;
-        this.checksUsed = 0;
-        this.history = [];
-        this.redoStack = [];
-        this.errorCells = new Set();
-        this.pinnedCandidateDigit = 0;
-        this.suppressSameNumHighlight = false;
-        this.drawLayers = [
-          this.createEmptyDrawLayer(0, '图层 1'),
-          this.createEmptyDrawLayer(1, '图层 2')
-        ];
-        this.activeDrawLayerIndex = 0;
-        this.drawVisible = true;
+      startSystemClock() {
+        const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        const tick = () => {
+          const now = new Date();
+          this.dom.boardSystemDate.textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${weekdays[now.getDay()]}`;
+          this.dom.boardSystemTime.textContent = [
+            String(now.getHours()).padStart(2, '0'),
+            String(now.getMinutes()).padStart(2, '0'),
+            String(now.getSeconds()).padStart(2, '0')
+          ].join(':');
+        };
+        tick();
+        if (this.clockInterval) clearInterval(this.clockInterval);
+        this.clockInterval = setInterval(tick, 1000);
+      }
 
-        const { puzzle, solution, rating } = SudokuEngine.generatePuzzle(difficulty);
-        this.given = puzzle.map((row) => [...row]);
-        this.board = puzzle.map((row) => [...row]);
-        this.solution = solution;
-        this.hasUniqueSolution = true;
-        this.notes = this.createEmptyNotes();
-        this.currentRating = rating;
-
-        this.selected = { r: 4, c: 4 };
-        this.lastSelected = { r: 4, c: 4 };
-        this.seconds = 0;
-        this.startTimer();
-
-        this.updateDifficultyButtonsUI();
-        this.updateStatusBarUI();
-        this.updateScoreBadgeUI();
-        this.updateLockAndNotesUI();
-        this.updateDrawLayerUI();
-        this.updateToolbarBadges();
-        this.updateNumpadState();
-        this.renderBoard();
-        this.renderDrawings();
-        this.syncWorkspaceLayout();
-        this.autoSaveActiveGame();
-
-        if (!opts.silent) {
-          this.showToast(`已生成新的「${this.diffLabels[difficulty] || difficulty}」数独（HoDoKu ${SudokuDifficultyRater.formatScore(rating?.score)} 分）`, 'info');
-        }
+      formatTime(totalSeconds) {
+        const s = Math.max(0, Math.floor(totalSeconds || 0));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
       }
 
       startTimer() {
-        if (this.timerInterval) clearInterval(this.timerInterval);
-        this.updateTimerDisplay();
+        this.stopTimer();
         this.timerInterval = setInterval(() => {
           if (!this.isPaused && !this.isCompleted && !this.customMode) {
             this.seconds++;
-            this.updateTimerDisplay();
+            this.dom.statusTimer.textContent = this.formatTime(this.seconds);
+            if (this.seconds % 15 === 0) this.autoSaveActiveGame();
           }
         }, 1000);
       }
 
-      formatTime(sec) {
-        const s = Math.max(0, Math.floor(sec || 0));
-        const m = Math.floor(s / 60);
-        const r = s % 60;
-        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
-      }
-
-      updateTimerDisplay() {
-        if (this.dom.statusTimer) this.dom.statusTimer.textContent = this.formatTime(this.seconds);
+      stopTimer() {
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
       }
 
       togglePause(forceState = null) {
@@ -8529,29 +8438,182 @@
           : '<path stroke-linecap="round" d="M10 5v14M14 5v14"/>';
       }
 
-      // ===================== 盘面渲染与填数交互 =====================
+      getBestTime(diff) {
+        try {
+          const raw = SafeStorage.getItem(this.STORAGE_KEY_BEST);
+          const map = raw ? JSON.parse(raw) : {};
+          return typeof map[diff] === 'number' ? map[diff] : null;
+        } catch (e) {
+          return null;
+        }
+      }
 
-      recomputeErrors() {
+      saveBestTime(diff, sec) {
+        if (diff === 'custom') return;
+        try {
+          const raw = SafeStorage.getItem(this.STORAGE_KEY_BEST);
+          const map = raw ? JSON.parse(raw) : {};
+          if (typeof map[diff] !== 'number' || sec < map[diff]) {
+            map[diff] = sec;
+            SafeStorage.setItem(this.STORAGE_KEY_BEST, JSON.stringify(map));
+          }
+        } catch (e) {}
+      }
+
+      startNewGame(difficulty = 'easy', opts = {}) {
+        const diff = ['easy', 'medium', 'hard', 'expert', 'master'].includes(difficulty) ? difficulty : 'easy';
+        const { puzzle, solution, rating } = SudokuEngine.generatePuzzle(diff);
+
+        this.difficulty = diff;
+        this.given = puzzle.map((r) => [...r]);
+        this.board = puzzle.map((r) => [...r]);
+        this.solution = solution.map((r) => [...r]);
+        this.hasUniqueSolution = true;
+        this.currentRating = rating;
+        this.notes = this.createEmptyNotes();
+        this.history = [];
+        this.redoStack = [];
         this.errorCells = new Set();
-        if (this.customMode) {
-          this.errorCells = SudokuEngine.findRuleConflicts(this.board);
+        this.seconds = 0;
+        this.mistakes = 0;
+        this.hintsUsed = 0;
+        this.isPaused = false;
+        this.isCompleted = false;
+        this.selected = { r: 4, c: 4 };
+        this.lastSelected = { r: 4, c: 4 };
+        this.pinnedCandidateDigit = 0;
+        this.suppressSameNumHighlight = false;
+        this.hintSuppressOtherHighlights = false;
+
+        this.drawLayers = [
+          this.createEmptyDrawLayer(0, '图层 1'),
+          this.createEmptyDrawLayer(1, '图层 2')
+        ];
+        this.activeDrawLayerIndex = 0;
+        this.setDrawMode(false, { silent: true });
+        this.clearActiveHint(true);
+        this.toggleDigitLockMode(false, { silent: true });
+        this.togglePause(false);
+
+        this.updateDifficultyButtonsUI();
+        this.updateStatusBarUI();
+        this.updateScoreBadgeUI();
+        this.updateLockAndNotesUI();
+        this.updateDrawLayerUI();
+        this.updateToolbarBadges();
+        this.updateNumpadState();
+        this.renderBoard();
+        this.renderDrawings();
+        this.syncWorkspaceLayout();
+        this.startTimer();
+        this.autoSaveActiveGame();
+
+        if (!opts.silent) {
+          const scoreTxt = rating?.valid ? ` · HoDoKu ${SudokuDifficultyRater.formatScore(rating.score)}分` : '';
+          this.showToast(`已生成新的「${this.diffLabels[diff]}」数独${scoreTxt}`, 'info');
+        }
+      }
+
+      updateDifficultyButtonsUI() {
+        this.dom.diffButtons.forEach((btn) => {
+          const active = !this.customMode && btn.dataset.diff === this.difficulty;
+          btn.className = active
+            ? 'diff-btn px-2.5 py-1 text-xs sm:text-sm font-medium rounded-lg transition-all bg-white text-indigo-700 shadow-sm'
+            : 'diff-btn px-2.5 py-1 text-xs sm:text-sm font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900';
+        });
+      }
+
+      updateStatusBarUI() {
+        this.dom.statusDifficulty.textContent = this.diffLabels[this.difficulty] || this.difficulty;
+        this.dom.statusMistakes.textContent = String(this.mistakes);
+        this.dom.statusTimer.textContent = this.formatTime(this.seconds);
+        const best = this.getBestTime(this.difficulty);
+        this.dom.statusBestTime.textContent = best !== null ? this.formatTime(best) : '--:--';
+      }
+
+      updateScoreBadgeUI() {
+        const r = this.currentRating;
+        if (!r || !r.valid) {
+          this.dom.statusScoreValue.textContent = '--';
+          this.dom.statusScoreGrade.textContent = '未评';
           return;
         }
-        const conflicts = SudokuEngine.findRuleConflicts(this.board);
-        conflicts.forEach((k) => this.errorCells.add(k));
-        if (this.realtimeError && this.hasUniqueSolution && this.solution) {
+        const cls = SudokuDifficultyRater.getGradeBadgeClasses(r.grade);
+        this.dom.btnDifficultyScore.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold hover:brightness-95 active:scale-95 transition-all shadow-xs ${cls}`;
+        this.dom.statusScoreValue.textContent = `${SudokuDifficultyRater.formatScore(r.score)}分`;
+        this.dom.statusScoreGrade.textContent = r.subLabel || r.gradeLabel;
+      }
+
+      updateToolbarBadges() {
+        const undoLen = this.history.length;
+        this.dom.btnUndo.disabled = undoLen === 0;
+        this.dom.undoCountBadge.textContent = String(undoLen);
+        this.dom.undoCountBadge.classList.toggle('hidden', undoLen === 0);
+
+        const redoLen = this.redoStack.length;
+        this.dom.btnRedo.disabled = redoLen === 0;
+        this.dom.redoCountBadge.textContent = String(redoLen);
+        this.dom.redoCountBadge.classList.toggle('hidden', redoLen === 0);
+
+        const errCnt = this.errorCells.size;
+        this.dom.clearErrorsBadge.textContent = String(errCnt);
+        this.dom.clearErrorsBadge.classList.toggle('hidden', errCnt === 0);
+
+        this.dom.hintCountBadge.textContent = String(this.hintsUsed);
+      }
+
+      updateNumpadState() {
+        const counts = Array(10).fill(0);
+        for (let r = 0; r < 9; r++) {
+          for (let c = 0; c < 9; c++) {
+            const v = this.board[r][c];
+            if (v >= 1 && v <= 9) counts[v]++;
+          }
+        }
+        for (let d = 1; d <= 9; d++) {
+          const btn = this.numpadButtons[d];
+          if (!btn) continue;
+          const remain = Math.max(0, 9 - counts[d]);
+          const remainEl = document.getElementById(`remain-${d}`);
+          const lockEl = document.getElementById(`num-lock-${d}`);
+          if (remainEl) {
+            remainEl.textContent = this.customMode ? `${counts[d]}` : String(remain);
+          }
+          const isLocked = !this.customMode && this.digitLockMode && this.lockedDigit === d;
+          const isCompleted = !this.customMode && remain === 0;
+          btn.classList.toggle('is-locked', isLocked);
+          btn.classList.toggle('is-completed', isCompleted && !isLocked);
+          if (lockEl) lockEl.classList.toggle('hidden', !isLocked);
+        }
+      }
+
+      updateLockAndNotesUI() {
+        this.dom.btnDigitLock.classList.toggle('is-active', this.digitLockMode);
+        this.dom.digitLockBadge.textContent = this.digitLockMode
+          ? (this.lockedDigit ? String(this.lockedDigit) : '选数')
+          : '关';
+
+        this.dom.btnNotes.classList.toggle('is-active', this.notesMode);
+        this.dom.notesBadge.textContent = this.notesMode ? '开' : '关';
+      }
+
+      recomputeErrors() {
+        const errs = SudokuEngine.findRuleConflicts(this.board);
+        if (!this.customMode && this.realtimeError && this.hasUniqueSolution && this.solution) {
           for (let r = 0; r < 9; r++) {
             for (let c = 0; c < 9; c++) {
               if (this.given[r][c] === 0 && this.board[r][c] !== 0 && this.board[r][c] !== this.solution[r][c]) {
-                this.errorCells.add(`${r},${c}`);
+                errs.add(`${r},${c}`);
               }
             }
           }
         }
+        this.errorCells = errs;
       }
 
       getActiveHighlightDigit() {
         if (this.drawMode || this.customMode) return 0;
+        if (this.activeHint && this.hintSuppressOtherHighlights) return 0;
         if (this.digitLockMode && this.lockedDigit) return this.lockedDigit;
         if (this.selected && !this.suppressSameNumHighlight) {
           const v = this.board[this.selected.r][this.selected.c];
@@ -8560,169 +8622,169 @@
         return this.pinnedCandidateDigit || 0;
       }
 
-      getCellDrawColor(r, c) {
-        if (!this.drawVisible) return null;
-        const key = `${r},${c}`;
-        for (let i = this.drawLayers.length - 1; i >= 0; i--) {
-          const layer = this.drawLayers[i];
-          if (!layer.visible) continue;
-          const colorId = layer.cellColors.get(key);
-          if (colorId) return this.getDrawColor(colorId);
-        }
-        return null;
-      }
-
-      getCandDrawColors(r, c, d) {
-        if (!this.drawVisible) return [];
-        const key = `${r},${c},${d}`;
-        const out = [];
-        for (const layer of this.drawLayers) {
-          if (!layer.visible) continue;
-          const arr = layer.candColors.get(key);
-          if (Array.isArray(arr)) {
-            for (const cid of arr) {
-              const col = this.getDrawColor(cid);
-              if (col && !out.includes(col)) out.push(col);
-            }
-          }
-        }
-        return out;
-      }
-
       renderBoard() {
         const highlightDigit = this.getActiveHighlightDigit();
-        const sel = this.drawMode ? null : this.selected;
+        const suppressOther = this.drawMode || Boolean(this.activeHint && this.hintSuppressOtherHighlights);
+        const sel = suppressOther ? null : this.selected;
         const selBox = sel ? Math.floor(sel.r / 3) * 3 + Math.floor(sel.c / 3) : -1;
 
         const hint = this.activeHint;
-        const focusStep = (hint && this.activeHintStepIdx !== null && hint.steps[this.activeHintStepIdx])
+        const focusStepCells = (hint && this.activeHintStepIdx !== null && hint.steps[this.activeHintStepIdx])
           ? new Set(hint.steps[this.activeHintStepIdx].cells || [])
           : null;
+
+        // 收集当前可见强弱链节点对应候选数，确保提示期间即使未标笔记也能清晰看到链节点候选
+        const hintChainCandMap = new Map();
+        if (hint && Array.isArray(hint.chainLinks) && hint.chainLinks.length > 0) {
+          const visibleLinks = this.getVisibleHintChainLinks();
+          for (const lk of visibleLinks) {
+            for (const end of [lk.from, lk.to]) {
+              if (end && end.cand >= 1 && end.cand <= 9) {
+                const k = `${end.r},${end.c}`;
+                if (!hintChainCandMap.has(k)) hintChainCandMap.set(k, new Set());
+                hintChainCandMap.get(k).add(end.cand);
+              }
+            }
+          }
+        }
 
         for (let r = 0; r < 9; r++) {
           for (let c = 0; c < 9; c++) {
             const cell = this.cells[r][c];
-            const val = this.board[r][c];
-            const isGiven = this.given[r][c] !== 0;
             const key = `${r},${c}`;
-            const isSel = Boolean(sel && sel.r === r && sel.c === c);
-            const box = Math.floor(r / 3) * 3 + Math.floor(c / 3);
-            const isPeer = Boolean(sel && !isSel && (sel.r === r || sel.c === c || selBox === box));
-            const isSameNum = Boolean(highlightDigit && val === highlightDigit && !isSel);
-            const isErr = this.errorCells.has(key);
+            const val = this.board[r][c];
+            const isGiven = this.customMode ? (val !== 0) : (this.given[r][c] !== 0);
+            const isSelected = Boolean(sel && sel.r === r && sel.c === c);
+            const isPeer = Boolean(sel && !isSelected && (sel.r === r || sel.c === c || (Math.floor(r / 3) * 3 + Math.floor(c / 3) === selBox)));
+            const isSameNum = Boolean(!suppressOther && highlightDigit > 0 && val === highlightDigit && !isSelected);
+            const isError = this.errorCells.has(key);
 
-            cell.style.backgroundColor = '';
             const classes = ['sudoku-cell'];
-
-            if (isErr) classes.push('cell-error');
+            if (isSelected) classes.push('cell-selected');
             else if (isSameNum) classes.push('cell-same-num');
             else if (isPeer) classes.push('cell-peer');
             else classes.push('cell-default');
 
-            if (isSel) classes.push('cell-selected');
+            if (isError) classes.push('cell-error');
 
             // 玩家自定义单元格填色
-            const userCol = this.getCellDrawColor(r, c);
-            if (userCol && !isErr) {
+            const drawBgColor = !this.customMode && this.drawVisible ? this.getCellDrawColor(r, c) : null;
+            if (drawBgColor) {
               classes.push('cell-user-colored');
-              cell.style.backgroundColor = userCol.cellBg;
+              cell.style.backgroundColor = drawBgColor.bg;
+            } else {
+              cell.style.backgroundColor = '';
             }
 
             // 智能提示高亮层
-            if (hint && !this.drawMode) {
-              if (hint.unitCells && hint.unitCells.has(key)) classes.push('cell-hint-unit');
-              if (hint.causeCells && hint.causeCells.has(key)) classes.push('cell-hint-cause');
+            if (hint && !this.customMode) {
               if (hint.isElimination && hint.elimCells && hint.elimCells.has(key)) {
                 classes.push('cell-hint-elim-target');
-              } else if (hint.target && hint.target.r === r && hint.target.c === c) {
+              } else if (!hint.isElimination && hint.target && hint.target.r === r && hint.target.c === c) {
                 classes.push('cell-hint-target');
+              } else if (hint.causeCells && hint.causeCells.has(key)) {
+                classes.push('cell-hint-cause');
+              } else if (hint.unitCells && hint.unitCells.has(key)) {
+                classes.push('cell-hint-unit');
               }
-              if (focusStep && focusStep.has(key)) classes.push('cell-hint-step-focus');
+              if (focusStepCells && focusStepCells.has(key)) {
+                classes.push('cell-hint-step-focus');
+              }
             }
 
             cell.className = classes.join(' ');
 
             if (val !== 0) {
-              const numCls = isErr
-                ? 'num-error'
-                : (this.customMode || isGiven ? 'num-given' : 'num-user');
-              cell.innerHTML = `<span class="${numCls} text-[clamp(18px,4.5vw,28px)] leading-none tabular-nums">${val}</span>`;
+              const numCls = isError ? 'num-error' : (isGiven ? 'num-given' : 'num-user');
+              cell.innerHTML = `<span class="text-xl sm:text-2xl leading-none select-none ${numCls}">${val}</span>`;
             } else {
-              const cellNotes = this.notes[r][c];
-              const elimDigits = (hint && hint.isElimination && hint.elimMap) ? hint.elimMap.get(key) : null;
-              if ((cellNotes && cellNotes.size > 0) || (elimDigits && elimDigits.size > 0)) {
+              const noteSet = this.notes[r][c];
+              const elimSet = (hint && hint.isElimination && hint.elimMap && hint.elimMap.get(key)) || null;
+              const chainSet = hintChainCandMap.get(key) || null;
+
+              const hasAnyNote = noteSet.size > 0 || (elimSet && elimSet.size > 0) || (chainSet && chainSet.size > 0);
+              if (!hasAnyNote || this.customMode) {
+                cell.innerHTML = '';
+              } else {
                 let html = '<div class="notes-grid">';
                 for (let d = 1; d <= 9; d++) {
-                  const hasNote = cellNotes && cellNotes.has(d);
-                  const isElimTarget = Boolean(elimDigits && elimDigits.has(d));
-                  if (!hasNote && !isElimTarget) {
+                  const showNote = noteSet.has(d);
+                  const isElim = Boolean(elimSet && elimSet.has(d));
+                  const isChainNode = Boolean(chainSet && chainSet.has(d));
+                  if (!showNote && !isElim && !isChainNode) {
                     html += '<span class="note-item"></span>';
                     continue;
                   }
                   const nCls = ['note-item'];
                   let styleAttr = '';
-                  const cCols = this.getCandDrawColors(r, c, d);
-                  if (isElimTarget) {
+
+                  if (isElim) {
                     nCls.push('note-elim');
-                  } else if (cCols.length > 0) {
-                    nCls.push('note-colored');
-                    if (highlightDigit === d) nCls.push('note-colored-highlight');
-                    if (cCols.length === 1) {
-                      styleAttr = `style="background-color:${cCols[0].badgeBg}"`;
-                    } else {
-                      const stops = cCols.map((co, idx) => {
-                        const a = Math.round((idx / cCols.length) * 100);
-                        const b = Math.round(((idx + 1) / cCols.length) * 100);
-                        return `${co.badgeBg} ${a}% ${b}%`;
-                      }).join(', ');
-                      styleAttr = `style="background:conic-gradient(${stops})"`;
+                  } else {
+                    const cColors = this.drawVisible ? this.getCandDrawColors(r, c, d) : [];
+                    if (cColors.length > 0) {
+                      nCls.push('note-colored');
+                      if (cColors.length === 1) {
+                        styleAttr = `style="background-color:${cColors[0].badgeBg};"`;
+                      } else {
+                        const stops = cColors.map((co, idx) => {
+                          const p1 = Math.round((idx / cColors.length) * 100);
+                          const p2 = Math.round(((idx + 1) / cColors.length) * 100);
+                          return `${co.badgeBg} ${p1}% ${p2}%`;
+                        }).join(', ');
+                        styleAttr = `style="background:conic-gradient(${stops});"`;
+                      }
+                      if (!suppressOther && highlightDigit === d) nCls.push('note-colored-highlight');
+                    } else if (isChainNode) {
+                      nCls.push('note-hint-chain');
+                    } else if (!suppressOther && highlightDigit > 0) {
+                      if (highlightDigit === d) nCls.push('note-highlight');
+                      else nCls.push('note-dimmed');
                     }
-                  } else if (highlightDigit === d) {
-                    nCls.push('note-highlight');
-                  } else if (highlightDigit) {
-                    nCls.push('note-dimmed');
                   }
-                  html += `<span class="${nCls.join(' ')}" ${styleAttr}>${d}</span>`;
+
+                  html += `<span class="${nCls.join(' ')}" data-cand="${d}" ${styleAttr}>${d}</span>`;
                 }
                 html += '</div>';
                 cell.innerHTML = html;
-              } else {
-                cell.innerHTML = '';
               }
             }
           }
         }
       }
+
+      // ===================== 玩家输入、候选笔记与撤销历史 =====================
 
       handleCellClick(r, c) {
         if (this.isPaused || this.drawMode) return;
         this.selected = { r, c };
         this.lastSelected = { r, c };
         this.suppressSameNumHighlight = false;
+        this.hintSuppressOtherHighlights = false;
 
         if (this.customMode) {
           this.renderBoard();
           return;
         }
 
-        const curVal = this.board[r][c];
+        const val = this.board[r][c];
         if (this.digitLockMode) {
-          if (curVal !== 0) {
-            this.lockedDigit = curVal;
-            this.pinnedCandidateDigit = curVal;
+          if (val !== 0) {
+            this.lockedDigit = val;
+            this.pinnedCandidateDigit = val;
             this.updateLockAndNotesUI();
             this.updateNumpadState();
             this.renderBoard();
-            return;
-          }
-          if (this.lockedDigit) {
+          } else if (this.lockedDigit) {
             this.inputDigitAt(r, c, this.lockedDigit);
-            return;
+          } else {
+            this.renderBoard();
           }
-        } else {
-          if (curVal !== 0) {
-            this.pinnedCandidateDigit = curVal;
-          }
+          return;
+        }
+
+        if (val !== 0) {
+          this.pinnedCandidateDigit = val;
         }
         this.renderBoard();
       }
@@ -8730,11 +8792,13 @@
       handleNumpadClick(digit) {
         if (this.isPaused) return;
         if (this.drawMode) this.setDrawMode(false);
+        this.hintSuppressOtherHighlights = false;
 
         if (this.customMode) {
           const target = this.selected || this.lastSelected || { r: 0, c: 0 };
           this.selected = target;
-          this.setCustomCell(target.r, target.c, this.board[target.r][target.c] === digit ? 0 : digit);
+          const nextVal = this.board[target.r][target.c] === digit ? 0 : digit;
+          this.setCustomCell(target.r, target.c, nextVal);
           return;
         }
 
@@ -8752,30 +8816,57 @@
           return;
         }
 
-        if (!this.selected) {
-          this.pinnedCandidateDigit = this.pinnedCandidateDigit === digit ? 0 : digit;
+        this.pinnedCandidateDigit = digit;
+        const target = this.selected;
+        if (!target) {
           this.renderBoard();
           return;
         }
-        this.inputDigitAt(this.selected.r, this.selected.c, digit);
+        this.inputDigitAt(target.r, target.c, digit);
       }
 
-      snapshotBoardState() {
+      cloneBoardState() {
         return {
-          board: this.board.map((row) => [...row]),
-          notes: this.notes.map((row) => row.map((s) => Array.from(s)))
+          board: this.board.map((r) => [...r]),
+          notes: this.notes.map((r) => r.map((s) => new Set(s)))
         };
       }
 
-      restoreBoardSnapshot(snap) {
-        this.board = snap.board.map((row) => [...row]);
-        this.notes = snap.notes.map((row) => row.map((arr) => new Set(arr)));
-      }
-
       pushHistory() {
-        this.history.push(this.snapshotBoardState());
+        this.history.push(this.cloneBoardState());
         if (this.history.length > 150) this.history.shift();
         this.redoStack = [];
+        this.updateToolbarBadges();
+      }
+
+      undo() {
+        if (this.isPaused || this.customMode || this.history.length === 0) return;
+        this.redoStack.push(this.cloneBoardState());
+        const prev = this.history.pop();
+        this.board = prev.board;
+        this.notes = prev.notes;
+        this.clearActiveHint(true);
+        this.recomputeErrors();
+        this.updateToolbarBadges();
+        this.updateNumpadState();
+        this.renderBoard();
+        this.renderDrawings();
+        this.autoSaveActiveGame();
+      }
+
+      redo() {
+        if (this.isPaused || this.customMode || this.redoStack.length === 0) return;
+        this.history.push(this.cloneBoardState());
+        const next = this.redoStack.pop();
+        this.board = next.board;
+        this.notes = next.notes;
+        this.clearActiveHint(true);
+        this.recomputeErrors();
+        this.updateToolbarBadges();
+        this.updateNumpadState();
+        this.renderBoard();
+        this.renderDrawings();
+        this.autoSaveActiveGame();
       }
 
       inputDigitAt(r, c, digit) {
@@ -8788,215 +8879,194 @@
           return;
         }
 
-        this.clearActiveHint(true);
-        this.pushHistory();
-
         if (this.notesMode) {
-          if (this.board[r][c] !== 0) {
-            this.board[r][c] = 0;
-          }
+          if (this.board[r][c] !== 0) return;
+          this.pushHistory();
           if (this.notes[r][c].has(digit)) this.notes[r][c].delete(digit);
           else this.notes[r][c].add(digit);
-        } else {
-          if (this.board[r][c] === digit) {
-            this.board[r][c] = 0;
-          } else {
-            this.board[r][c] = digit;
-            this.notes[r][c].clear();
-            this.pinnedCandidateDigit = digit;
-
-            // 自动清理同行、同列、同宫候选数中的该数字
-            const br = Math.floor(r / 3) * 3;
-            const bc = Math.floor(c / 3) * 3;
-            for (let i = 0; i < 9; i++) {
-              this.notes[r][i].delete(digit);
-              this.notes[i][c].delete(digit);
-            }
-            for (let rr = br; rr < br + 3; rr++) {
-              for (let cc = bc; cc < bc + 3; cc++) {
-                this.notes[rr][cc].delete(digit);
-              }
-            }
-
-            // 统计失误次数
-            const isWrong = (this.hasUniqueSolution && this.solution && this.solution[r][c] !== digit)
-              || !SudokuEngine.isValidPlacement(this.board, r, c, digit);
-            if (isWrong) {
-              this.mistakes++;
-              this.updateStatusBarUI();
-            }
-          }
+          this.clearActiveHint(true);
+          this.renderBoard();
+          this.renderDrawings();
+          this.autoSaveActiveGame();
+          return;
         }
 
+        const prevVal = this.board[r][c];
+        const nextVal = prevVal === digit ? 0 : digit;
+        this.pushHistory();
+        this.board[r][c] = nextVal;
+        if (nextVal !== 0) {
+          this.notes[r][c].clear();
+          // 自动清除同行/列/宫空格中的对应候选数笔记
+          const br = Math.floor(r / 3) * 3;
+          const bc = Math.floor(c / 3) * 3;
+          for (let i = 0; i < 9; i++) {
+            this.notes[r][i].delete(nextVal);
+            this.notes[i][c].delete(nextVal);
+          }
+          for (let rr = br; rr < br + 3; rr++) {
+            for (let cc = bc; cc < bc + 3; cc++) {
+              this.notes[rr][cc].delete(nextVal);
+            }
+          }
+          this.pinnedCandidateDigit = nextVal;
+        }
+
+        this.clearActiveHint(true);
         this.recomputeErrors();
-        this.releaseLockedDigitIfCompleted(digit);
-        this.updateNumpadState();
-        this.updateToolbarBadges();
-        this.renderBoard();
+        if (nextVal !== 0 && this.errorCells.has(`${r},${c}`)) {
+          this.mistakes++;
+        }
 
-        const cellEl = this.cells[r][c];
-        cellEl.classList.remove('animate-pop');
-        void cellEl.offsetWidth;
-        cellEl.classList.add('animate-pop');
-
-        this.autoSaveActiveGame();
-        this.checkVictory();
-      }
-
-      releaseLockedDigitIfCompleted(digit) {
-        if (!this.digitLockMode || this.lockedDigit !== digit) return;
-        let count = 0;
-        for (let r = 0; r < 9; r++) {
-          for (let c = 0; c < 9; c++) {
-            if (this.board[r][c] === digit) count++;
+        // 若当前锁定的数字已填满 9 个，自动解除该数字锁定
+        if (this.digitLockMode && this.lockedDigit) {
+          let cnt = 0;
+          for (let rr = 0; rr < 9; rr++) {
+            for (let cc = 0; cc < 9; cc++) {
+              if (this.board[rr][cc] === this.lockedDigit) cnt++;
+            }
+          }
+          if (cnt >= 9) {
+            this.lockedDigit = null;
+            this.pinnedCandidateDigit = 0;
+            this.updateLockAndNotesUI();
           }
         }
-        if (count >= 9) {
-          this.lockedDigit = null;
-          this.pinnedCandidateDigit = 0;
-          this.updateLockAndNotesUI();
+
+        this.updateStatusBarUI();
+        this.updateToolbarBadges();
+        this.updateNumpadState();
+        this.renderBoard();
+        this.renderDrawings();
+
+        if (nextVal !== 0) {
+          const cell = this.cells[r][c];
+          cell.classList.remove('animate-pop');
+          void cell.offsetWidth;
+          cell.classList.add('animate-pop');
         }
+
+        this.checkVictory();
+        this.autoSaveActiveGame();
       }
 
-      eraseSelected() {
-        if (this.isPaused || !this.selected) return;
-        const { r, c } = this.selected;
+      eraseSelectedCell() {
+        if (this.isPaused) return;
+        const target = this.selected || this.lastSelected;
+        if (!target) return;
+        const { r, c } = target;
+
         if (this.customMode) {
-          this.setCustomCell(r, c, 0);
+          if (this.board[r][c] !== 0) this.setCustomCell(r, c, 0);
           return;
         }
         if (this.given[r][c] !== 0) return;
         if (this.board[r][c] === 0 && this.notes[r][c].size === 0) return;
 
-        this.clearActiveHint(true);
         this.pushHistory();
         this.board[r][c] = 0;
         this.notes[r][c].clear();
+        this.clearActiveHint(true);
         this.recomputeErrors();
-        this.updateNumpadState();
         this.updateToolbarBadges();
+        this.updateNumpadState();
         this.renderBoard();
+        this.renderDrawings();
         this.autoSaveActiveGame();
       }
 
-      clearAllErrorCells() {
+      clearErrorCells() {
         if (this.isPaused || this.customMode) return;
         this.recomputeErrors();
-        const targets = [];
-        for (const k of this.errorCells) {
-          const [r, c] = k.split(',').map(Number);
-          if (this.given[r][c] === 0 && this.board[r][c] !== 0) {
-            targets.push([r, c]);
-          }
+        const removable = [];
+        for (const key of this.errorCells) {
+          const [r, c] = key.split(',').map(Number);
+          if (this.given[r][c] === 0 && this.board[r][c] !== 0) removable.push([r, c]);
         }
-        if (targets.length === 0) {
+        if (removable.length === 0) {
           this.showToast('当前盘面没有可清除的错误数字', 'info');
           return;
         }
-        this.clearActiveHint(true);
         this.pushHistory();
-        for (const [r, c] of targets) {
+        for (const [r, c] of removable) {
           this.board[r][c] = 0;
         }
-        this.recomputeErrors();
-        this.updateNumpadState();
-        this.updateToolbarBadges();
-        this.renderBoard();
-        this.autoSaveActiveGame();
-        this.showToast(`已清除 ${targets.length} 处错误数字（支持 Ctrl+Z 撤销）`, 'success');
-      }
-
-      undo() {
-        if (this.isPaused || this.customMode || this.history.length === 0) return;
         this.clearActiveHint(true);
-        this.redoStack.push(this.snapshotBoardState());
-        const prev = this.history.pop();
-        this.restoreBoardSnapshot(prev);
         this.recomputeErrors();
-        this.updateNumpadState();
         this.updateToolbarBadges();
-        this.renderBoard();
-        this.autoSaveActiveGame();
-      }
-
-      redo() {
-        if (this.isPaused || this.customMode || this.redoStack.length === 0) return;
-        this.clearActiveHint(true);
-        this.history.push(this.snapshotBoardState());
-        const next = this.redoStack.pop();
-        this.restoreBoardSnapshot(next);
-        this.recomputeErrors();
         this.updateNumpadState();
-        this.updateToolbarBadges();
         this.renderBoard();
+        this.renderDrawings();
         this.autoSaveActiveGame();
+        this.showToast(`已一键清除 ${removable.length} 处错误数字`, 'success');
       }
 
       autoFillCandidates() {
-        if (this.isPaused || this.customMode || this.isCompleted) return;
-        this.clearActiveHint(true);
+        if (this.isPaused || this.customMode) return;
         this.pushHistory();
-        let filled = 0;
         for (let r = 0; r < 9; r++) {
           for (let c = 0; c < 9; c++) {
+            this.notes[r][c].clear();
             if (this.board[r][c] === 0) {
-              const s = new Set();
               for (let d = 1; d <= 9; d++) {
-                if (SudokuEngine.isValidPlacement(this.board, r, c, d)) s.add(d);
+                if (SudokuEngine.isValidPlacement(this.board, r, c, d)) {
+                  this.notes[r][c].add(d);
+                }
               }
-              this.notes[r][c] = s;
-              filled++;
-            } else {
-              this.notes[r][c].clear();
             }
           }
         }
-        this.updateToolbarBadges();
         this.renderBoard();
+        this.renderDrawings();
         this.autoSaveActiveGame();
-        this.showToast(`已为全部 ${filled} 个空格标出合法候选数`, 'success');
+        this.showToast('已为全部空格自动标注合法候选数', 'success');
       }
 
       clearAllCandidates() {
         if (this.isPaused || this.customMode) return;
-        let had = false;
+        let hadAny = false;
         for (let r = 0; r < 9; r++) {
           for (let c = 0; c < 9; c++) {
-            if (this.notes[r][c].size > 0) { had = true; break; }
+            if (this.notes[r][c].size > 0) hadAny = true;
           }
         }
-        if (!had) {
+        if (!hadAny) {
           this.showToast('当前盘面没有候选数笔记可清空', 'info');
           return;
         }
-        this.clearActiveHint(true);
         this.pushHistory();
         this.notes = this.createEmptyNotes();
-        this.updateToolbarBadges();
         this.renderBoard();
+        this.renderDrawings();
         this.autoSaveActiveGame();
-        this.showToast('已清空全部候选数笔记（支持 Ctrl+Z 撤销）', 'info');
+        this.showToast('已清空全部空格的候选数笔记', 'info');
       }
 
       /**
-       * 填唯一数 / 连填唯一：严格优先依据玩家删减后剩余的候选数笔记判定唯一数；
-       * 未填写笔记的空格按规则自动推导兜底；有笔记但被误删空的空格跳过不误填。
+       * 填唯一数 / 连填唯一：优先依据玩家手动或借助排除提示删减后剩余的候选数笔记判定唯一数；
+       * 未标记任何笔记的空格按规则自动推导兜底；原本有笔记但在连锁中被清空的格子安全跳过。
        */
       fillSingleCandidates(cascade = false) {
         if (this.isPaused || this.customMode || this.isCompleted) return;
+        if (SudokuEngine.findRuleConflicts(this.board).size > 0) {
+          this.showToast('盘面存在规则冲突，请先修正错误再使用填唯一数', 'warning');
+          return;
+        }
 
-        // 记录初始哪些空格存在玩家候选笔记（连锁波次中即便笔记被删空，也不会回退重算）
-        const hadUserNotes = Array.from({ length: 9 }, (_, r) =>
+        // 记录执行开始时哪些空格已有玩家自定义候选数笔记
+        const hadNotesInitially = Array.from({ length: 9 }, (_, r) =>
           Array.from({ length: 9 }, (_, c) => this.board[r][c] === 0 && this.notes[r][c].size > 0)
         );
 
         const findWaveSingles = () => {
-          const found = [];
+          const singles = [];
           for (let r = 0; r < 9; r++) {
             for (let c = 0; c < 9; c++) {
               if (this.board[r][c] !== 0) continue;
               let cands = [];
-              if (hadUserNotes[r][c]) {
+              if (hadNotesInitially[r][c]) {
+                // 已有笔记的格严格按玩家剩余的合法候选数笔记判定；若已清空则跳过不回退重算
+                if (this.notes[r][c].size === 0) continue;
                 for (const d of this.notes[r][c]) {
                   if (SudokuEngine.isValidPlacement(this.board, r, c, d)) cands.push(d);
                 }
@@ -9005,69 +9075,76 @@
                   if (SudokuEngine.isValidPlacement(this.board, r, c, d)) cands.push(d);
                 }
               }
-              if (cands.length === 1) {
-                found.push({ r, c, digit: cands[0] });
-              }
+              if (cands.length === 1) singles.push({ r, c, d: cands[0] });
             }
           }
-          return found;
+          return singles;
         };
 
-        const firstWave = findWaveSingles();
+        let firstWave = findWaveSingles();
         if (firstWave.length === 0) {
-          this.showToast('当前盘面没有仅剩唯一候选数的空格，可先使用「排除提示」删减候选', 'info');
+          this.showToast('当前没有仅剩唯一候选数的空格', 'info');
           return;
         }
 
-        this.clearActiveHint(true);
         this.pushHistory();
-
         let totalFilled = 0;
         let waves = 0;
-        const maxWaves = cascade ? 81 : 1;
+        let currentWave = firstWave;
 
-        while (waves < maxWaves) {
-          const wave = waves === 0 ? firstWave : findWaveSingles();
-          if (wave.length === 0) break;
+        while (currentWave.length > 0 && waves < 81) {
+          waves++;
           let placedThisWave = 0;
-
-          for (const { r, c, digit } of wave) {
+          for (const { r, c, d } of currentWave) {
             if (this.board[r][c] !== 0) continue;
-            if (!SudokuEngine.isValidPlacement(this.board, r, c, digit)) continue;
-            this.board[r][c] = digit;
+            if (!SudokuEngine.isValidPlacement(this.board, r, c, d)) continue;
+            this.board[r][c] = d;
             this.notes[r][c].clear();
-            placedThisWave++;
-            totalFilled++;
-
             const br = Math.floor(r / 3) * 3;
             const bc = Math.floor(c / 3) * 3;
             for (let i = 0; i < 9; i++) {
-              this.notes[r][i].delete(digit);
-              this.notes[i][c].delete(digit);
+              this.notes[r][i].delete(d);
+              this.notes[i][c].delete(d);
             }
             for (let rr = br; rr < br + 3; rr++) {
               for (let cc = bc; cc < bc + 3; cc++) {
-                this.notes[rr][cc].delete(digit);
+                this.notes[rr][cc].delete(d);
               }
             }
-            this.releaseLockedDigitIfCompleted(digit);
+            totalFilled++;
+            placedThisWave++;
           }
-
-          waves++;
-          if (placedThisWave === 0) break;
+          if (!cascade || placedThisWave === 0) break;
+          currentWave = findWaveSingles();
         }
 
-        this.recomputeErrors();
-        this.updateNumpadState();
-        this.updateToolbarBadges();
-        this.renderBoard();
-        this.autoSaveActiveGame();
+        // 若锁定数字已填满 9 个自动解除锁定
+        if (this.digitLockMode && this.lockedDigit) {
+          let cnt = 0;
+          for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) if (this.board[r][c] === this.lockedDigit) cnt++;
+          }
+          if (cnt >= 9) {
+            this.lockedDigit = null;
+            this.pinnedCandidateDigit = 0;
+            this.updateLockAndNotesUI();
+          }
+        }
 
-        const msg = cascade
-          ? `已连锁填入 ${waves} 波共 ${totalFilled} 个唯一数（支持 Ctrl+Z 一键撤销）`
-          : `已填入本波 ${totalFilled} 个唯一数（支持 Ctrl+Z 撤销）`;
-        this.showToast(msg, 'success');
+        this.clearActiveHint(true);
+        this.recomputeErrors();
+        this.updateToolbarBadges();
+        this.updateNumpadState();
+        this.renderBoard();
+        this.renderDrawings();
         this.checkVictory();
+        this.autoSaveActiveGame();
+        this.showToast(
+          cascade
+            ? `连填唯一完成：共 ${waves} 波次填入 ${totalFilled} 格（支持 Ctrl+Z 一键撤回）`
+            : `已填入本波 ${totalFilled} 个唯一候选数格`,
+          'success'
+        );
       }
 
       checkVictory() {
@@ -9078,23 +9155,26 @@
           }
         }
         if (SudokuEngine.findRuleConflicts(this.board).size > 0) return;
-
-        this.isCompleted = true;
-        this.clearActiveHint(true);
-        const diffKey = this.difficulty;
-        if (diffKey !== 'custom') {
-          if (!this.bestTimes[diffKey] || this.seconds < this.bestTimes[diffKey]) {
-            this.bestTimes[diffKey] = this.seconds;
-            this.saveBestTimes();
+        if (this.hasUniqueSolution && this.solution) {
+          for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+              if (this.board[r][c] !== this.solution[r][c]) return;
+            }
           }
         }
-        this.updateStatusBarUI();
-        this.autoSaveActiveGame();
 
-        const scoreText = this.currentRating?.valid
-          ? ` · ${SudokuDifficultyRater.formatScore(this.currentRating.score)} 分`
+        this.isCompleted = true;
+        this.stopTimer();
+        this.saveBestTime(this.difficulty, this.seconds);
+        this.updateStatusBarUI();
+        this.openVictoryModal();
+      }
+
+      openVictoryModal() {
+        const scorePart = this.currentRating?.valid
+          ? ` · ${SudokuDifficultyRater.formatScore(this.currentRating.score)}分`
           : '';
-        this.dom.modalDiff.textContent = `${this.diffLabels[this.difficulty] || this.difficulty}${scoreText}`;
+        this.dom.modalDiff.textContent = `${this.diffLabels[this.difficulty] || this.difficulty}${scorePart}`;
         this.dom.modalTime.textContent = this.formatTime(this.seconds);
         this.dom.modalHints.textContent = `${this.hintsUsed} 次`;
         this.dom.modalMistakesChecks.textContent = `${this.mistakes} 次`;
@@ -9107,24 +9187,26 @@
         this.dom.victoryModal.classList.remove('flex');
       }
 
-      // ===================== 锁定数字 / 笔记 / UI 状态更新 =====================
-
       toggleDigitLockMode(forceState = null, opts = {}) {
         if (this.customMode) return;
         const next = forceState === null ? !this.digitLockMode : Boolean(forceState);
         this.digitLockMode = next;
+        if (next) this.hintSuppressOtherHighlights = false;
         if (!next) {
           this.lockedDigit = null;
-        } else if (!this.lockedDigit && this.selected) {
-          const v = this.board[this.selected.r][this.selected.c];
-          if (v !== 0) this.lockedDigit = v;
+        } else if (!this.lockedDigit) {
+          if (this.selected && this.board[this.selected.r][this.selected.c] !== 0) {
+            this.lockedDigit = this.board[this.selected.r][this.selected.c];
+          } else if (this.pinnedCandidateDigit) {
+            this.lockedDigit = this.pinnedCandidateDigit;
+          }
+        }
+        if (this.digitLockMode && this.lockedDigit) {
+          this.pinnedCandidateDigit = this.lockedDigit;
         }
         this.updateLockAndNotesUI();
         this.updateNumpadState();
-        this.renderBoard();
-        if (!opts.silent && next) {
-          this.showToast(this.lockedDigit ? `已锁定数字 ${this.lockedDigit}，点空格即可连填` : '锁定数字已开启：请点击下方 1–9 选择要锁定的数字', 'info');
-        }
+        if (!opts.silent) this.renderBoard();
       }
 
       toggleNotesMode(forceState = null) {
@@ -9133,105 +9215,56 @@
         this.updateLockAndNotesUI();
       }
 
-      updateLockAndNotesUI() {
-        const btnLock = this.dom.btnDigitLock;
-        const btnNotes = this.dom.btnNotes;
-        btnLock.classList.toggle('is-active', this.digitLockMode);
-        this.dom.digitLockBadge.textContent = this.digitLockMode
-          ? (this.lockedDigit ? String(this.lockedDigit) : '选数')
-          : '关';
+      // ===================== 双图层画图与强弱链可视化系统 =====================
 
-        btnNotes.classList.toggle('is-active', this.notesMode);
-        this.dom.notesBadge.textContent = this.notesMode ? '开' : '关';
+      getDrawColor(id) {
+        return this.drawColors.find((c) => c.id === id) || this.drawColors[0];
       }
 
-      updateNumpadState() {
-        const counts = Array(10).fill(0);
-        for (let r = 0; r < 9; r++) {
-          for (let c = 0; c < 9; c++) {
-            const v = this.board[r][c];
-            if (v >= 1 && v <= 9) counts[v]++;
+      getActiveDrawLayer() {
+        return this.drawLayers[this.activeDrawLayerIndex] || this.drawLayers[0];
+      }
+
+      getCellDrawColor(r, c) {
+        const key = `${r},${c}`;
+        const activeLayer = this.getActiveDrawLayer();
+        if (activeLayer.visible && activeLayer.cellColors.has(key)) {
+          const co = this.getDrawColor(activeLayer.cellColors.get(key));
+          return { bg: co.cellBg, cellBg: co.cellBg };
+        }
+        for (const layer of this.drawLayers) {
+          if (layer === activeLayer || !layer.visible) continue;
+          if (layer.cellColors.has(key)) {
+            const co = this.getDrawColor(layer.cellColors.get(key));
+            return { bg: co.cellBgDim, cellBg: co.cellBgDim };
           }
         }
-        for (let d = 1; d <= 9; d++) {
-          const btn = this.numButtons[d];
-          if (!btn) continue;
-          const rem = Math.max(0, 9 - counts[d]);
-          const remEl = document.getElementById(`remain-${d}`);
-          const pinEl = document.getElementById(`num-lock-pin-${d}`);
-          if (remEl) remEl.textContent = this.customMode ? String(counts[d]) : String(rem);
-          const isLocked = !this.customMode && this.digitLockMode && this.lockedDigit === d;
-          const isDone = !this.customMode && rem === 0;
-          btn.classList.toggle('is-locked', isLocked);
-          btn.classList.toggle('is-completed', isDone && !isLocked);
-          if (pinEl) pinEl.classList.toggle('hidden', !isLocked);
+        return null;
+      }
+
+      getCandDrawColors(r, c, d) {
+        const key = `${r},${c},${d}`;
+        const result = [];
+        for (const layer of this.drawLayers) {
+          if (!layer.visible) continue;
+          const ids = layer.candColors.get(key);
+          if (Array.isArray(ids)) {
+            for (const cid of ids) {
+              const co = this.getDrawColor(cid);
+              if (!result.some((x) => x.id === co.id)) result.push(co);
+            }
+          }
         }
-      }
-
-      updateDifficultyButtonsUI() {
-        this.dom.diffButtons.forEach((btn) => {
-          const active = !this.customMode && btn.dataset.diff === this.difficulty;
-          btn.classList.toggle('bg-white', active);
-          btn.classList.toggle('text-indigo-700', active);
-          btn.classList.toggle('shadow-sm', active);
-          btn.classList.toggle('font-semibold', active);
-          btn.classList.toggle('text-slate-600', !active);
-        });
-      }
-
-      updateStatusBarUI() {
-        this.dom.statusDifficulty.textContent = this.diffLabels[this.difficulty] || this.difficulty;
-        this.dom.statusMistakes.textContent = String(this.mistakes);
-        const best = this.bestTimes[this.difficulty];
-        this.dom.statusBestTime.textContent = best ? this.formatTime(best) : '--:--';
-        this.dom.hintCountBadge.textContent = String(this.hintsUsed);
-      }
-
-      updateScoreBadgeUI() {
-        const rating = this.currentRating;
-        const btn = this.dom.btnDifficultyScore;
-        if (!rating || !rating.valid) {
-          this.dom.statusScoreValue.textContent = '--';
-          this.dom.statusScoreGrade.textContent = '未评分';
-          return;
-        }
-        const badgeCls = SudokuDifficultyRater.getGradeBadgeClasses(rating.grade);
-        btn.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold hover:brightness-95 active:scale-95 transition-all shadow-xs ${badgeCls}`;
-        this.dom.statusScoreValue.textContent = `${SudokuDifficultyRater.formatScore(rating.score)}分`;
-        this.dom.statusScoreGrade.textContent = rating.subLabel || rating.gradeLabel;
-      }
-
-      updateToolbarBadges() {
-        this.dom.btnUndo.disabled = this.history.length === 0;
-        this.dom.undoCountBadge.textContent = String(this.history.length);
-        this.dom.undoCountBadge.classList.toggle('hidden', this.history.length === 0);
-
-        this.dom.btnRedo.disabled = this.redoStack.length === 0;
-        this.dom.redoCountBadge.textContent = String(this.redoStack.length);
-        this.dom.redoCountBadge.classList.toggle('hidden', this.redoStack.length === 0);
-
-        let removableErr = 0;
-        for (const k of this.errorCells) {
-          const [r, c] = k.split(',').map(Number);
-          if (this.given[r][c] === 0 && this.board[r][c] !== 0) removableErr++;
-        }
-        this.dom.clearErrorsBadge.textContent = String(removableErr);
-        this.dom.clearErrorsBadge.classList.toggle('hidden', removableErr === 0);
-        this.dom.hintCountBadge.textContent = String(this.hintsUsed);
-      }
-
-      // ===================== 双图层画图与强弱链工具箱 =====================
-
-      getDrawColor(colorId) {
-        return this.drawColors.find((c) => c.id === colorId) || this.drawColors[0];
+        return result;
       }
 
       updateDrawPaletteUI() {
-        const buttons = this.dom.drawPalette.querySelectorAll('[data-draw-color]');
-        buttons.forEach((btn) => {
-          const active = btn.dataset.drawColor === this.activeDrawColorId;
-          btn.style.boxShadow = active ? '0 0 0 2px #4338ca, 0 2px 6px rgba(67,56,202,0.35)' : '';
-          btn.style.transform = active ? 'scale(1.16)' : '';
+        this.drawColors.forEach((c) => {
+          const btn = this.drawColorButtons[c.id];
+          if (!btn) return;
+          const active = c.id === this.activeDrawColorId;
+          btn.style.boxShadow = active ? `0 0 0 2px #ffffff, 0 0 0 4px ${c.stroke}` : '';
+          btn.classList.toggle('scale-110', active);
         });
       }
 
@@ -9240,69 +9273,72 @@
         this.setDrawMode(!this.drawMode);
       }
 
-      setDrawMode(enabled, opts = {}) {
-        const next = Boolean(enabled);
-        const changed = this.drawMode !== next;
-        this.drawMode = next;
-        this.cancelDrawDrag();
-
-        if (next) {
-          // 进入画图模式：自动清除选中与数字高亮，并默认打开画图显隐小眼睛
-          this.selected = null;
-          this.pinnedCandidateDigit = 0;
-          this.drawVisible = true;
-        } else if (changed) {
-          // 切回数字键盘：默认自动关闭画图显隐小眼睛，并恢复锁定高亮或上次选中格
-          this.drawVisible = false;
-          if (!this.selected && this.lastSelected) {
-            this.selected = { ...this.lastSelected };
-          }
-          if (this.digitLockMode && this.lockedDigit) {
-            this.pinnedCandidateDigit = this.lockedDigit;
-          }
-        }
-
-        this.dom.drawingOverlay.classList.toggle('drawing-active', next);
-        this.dom.numpadPanelBody.classList.toggle('hidden', next);
-        this.dom.numpadPanelBody.classList.toggle('flex', !next);
-        this.dom.drawControlsBody.classList.toggle('hidden', !next);
-        this.dom.drawControlsBody.classList.toggle('flex', next);
+      setDrawMode(next, opts = {}) {
+        const target = Boolean(next && !this.customMode);
+        const changed = this.drawMode !== target;
+        this.drawMode = target;
 
         if (changed && !opts.silent) {
-          const activePanel = next ? this.dom.drawControlsBody : this.dom.numpadPanelBody;
-          activePanel.classList.remove('studio-panel-fade');
-          void activePanel.offsetWidth;
-          activePanel.classList.add('studio-panel-fade');
+          if (target) {
+            // 进入画图：默认开启画图显隐小眼睛，并清除选格与数字/候选高亮
+            this.drawVisible = true;
+            this.selected = null;
+            this.pinnedCandidateDigit = 0;
+            this.suppressSameNumHighlight = true;
+          } else {
+            // 切回数字键盘：默认关闭画图显隐小眼睛，若仍开启锁定数字则恢复其高亮
+            this.drawVisible = false;
+            if (this.digitLockMode && this.lockedDigit) {
+              this.pinnedCandidateDigit = this.lockedDigit;
+              this.suppressSameNumHighlight = false;
+            }
+          }
+        } else if (target) {
+          this.selected = null;
+          this.pinnedCandidateDigit = 0;
+          this.suppressSameNumHighlight = true;
         }
 
-        // 更新顶部模式切换标签样式（注意 SVG 必须用 setAttribute('class', ...)）
-        this.dom.btnModeNumpad.className = next
-          ? 'inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900'
-          : 'inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-700 shadow-sm';
+        this.cancelDrawDrag();
+        this.dom.drawingOverlay.classList.toggle('drawing-active', target);
+        this.dom.numpadPanelBody.classList.toggle('hidden', target);
+        this.dom.drawControlsBody.classList.toggle('hidden', !target);
+        this.dom.drawControlsBody.classList.toggle('flex', target);
 
-        this.dom.btnToggleDraw.className = next
+        if (changed) {
+          const panel = target ? this.dom.drawControlsBody : this.dom.numpadPanelBody;
+          panel.classList.remove('studio-panel-fade');
+          void panel.offsetWidth;
+          panel.classList.add('studio-panel-fade');
+        }
+
+        this.dom.btnModeNumpad.className = !target
           ? 'inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-700 shadow-sm'
           : 'inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900';
 
-        this.dom.drawModeIcon.setAttribute(
-          'class',
-          next ? 'w-3.5 h-3.5 shrink-0 text-indigo-700' : 'w-3.5 h-3.5 shrink-0 text-slate-500'
-        );
+        this.dom.btnToggleDraw.className = target
+          ? 'inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-700 shadow-sm'
+          : 'inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900';
 
-        this.updateDrawVisibilityUI();
+        if (this.dom.drawModeIcon) {
+          this.dom.drawModeIcon.setAttribute('class', target ? 'w-3.5 h-3.5 shrink-0 text-indigo-700' : 'w-3.5 h-3.5 shrink-0 text-slate-500');
+        }
+
         this.updateDrawLayerUI();
-        this.renderBoard();
-        this.renderDrawings();
+        if (!opts.silent) {
+          this.renderBoard();
+          this.renderDrawings();
+        }
       }
 
       setDrawTool(tool) {
         this.drawTool = tool;
         const tips = {
-          strong: '在候选数或格子之间拖动，绘制实线强链',
-          weak: '在候选数或格子之间拖动，绘制虚线弱链',
-          cellColor: '点击任意数独格填充或取消背景色块',
+          strong: '拖拽连接两个候选数或单元格，绘制实线强链',
+          weak: '拖拽连接两个候选数或单元格，绘制虚线弱链',
+          cellColor: '点击任意单元格涂上或清除背景高亮色',
           candColor: '点击候选数叠加或取消多色高亮标注',
-          eraser: '点击连线、格色块或候选色即可精准擦除'
+          eraser: '点击连线、填色格或着色候选数单独擦除'
         };
         this.dom.drawToolTip.textContent = tips[tool] || '';
         this.dom.drawToolButtons.forEach((btn) => {
@@ -9315,25 +9351,16 @@
 
       toggleDrawVisibility() {
         this.drawVisible = !this.drawVisible;
-        this.updateDrawVisibilityUI();
+        this.updateDrawLayerUI();
         this.renderBoard();
         this.renderDrawings();
-      }
-
-      updateDrawVisibilityUI() {
-        const btn = this.dom.btnDrawVisibility;
-        btn.className = this.drawVisible
-          ? 'p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-all shrink-0'
-          : 'p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition-all shrink-0';
-
-        this.dom.drawEyeIcon.innerHTML = this.drawVisible
-          ? '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>'
-          : '<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>';
       }
 
       setActiveDrawLayer(idx) {
         this.activeDrawLayerIndex = idx === 1 ? 1 : 0;
         this.updateDrawLayerUI();
+        this.renderBoard();
+        this.renderDrawings();
       }
 
       toggleLayerVisibility(idx) {
@@ -9345,47 +9372,42 @@
         this.renderDrawings();
       }
 
-      countLayerItems(layer) {
-        return layer.links.length + layer.cellColors.size + layer.candColors.size;
-      }
-
       updateDrawLayerUI() {
-        const eyeOpen = '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>';
-        const eyeOff = '<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>';
-
         let total = 0;
-        [0, 1].forEach((i) => {
-          const layer = this.drawLayers[i];
-          const cnt = this.countLayerItems(layer);
-          total += cnt;
-          const active = this.activeDrawLayerIndex === i;
-          const wrap = i === 0 ? this.dom.drawLayerWrap0 : this.dom.drawLayerWrap1;
-          const btn = i === 0 ? this.dom.btnDrawLayer0 : this.dom.btnDrawLayer1;
-          const badge = i === 0 ? this.dom.drawLayerCount0 : this.dom.drawLayerCount1;
-          const eyeIcon = i === 0 ? this.dom.drawLayerEyeIcon0 : this.dom.drawLayerEyeIcon1;
+        const eyeOpenPath = '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>';
+        const eyeOffPath = '<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>';
 
-          wrap.className = active
+        this.drawLayers.forEach((layer, idx) => {
+          const count = layer.links.length + layer.cellColors.size + layer.candColors.size;
+          total += count;
+          const active = idx === this.activeDrawLayerIndex;
+          this.dom.drawLayerCounts[idx].textContent = String(count);
+          this.dom.drawLayerWraps[idx].className = active
             ? 'flex items-center rounded-xl border-2 border-indigo-600 bg-indigo-50/80 overflow-hidden transition-all'
             : 'flex items-center rounded-xl border border-slate-200 bg-slate-50 overflow-hidden transition-all';
-          btn.className = active
+          this.dom.btnDrawLayers[idx].className = active
             ? 'flex-1 flex items-center justify-center gap-1 py-1.5 px-1.5 text-xs font-semibold text-indigo-800 transition-colors min-w-0'
             : 'flex-1 flex items-center justify-center gap-1 py-1.5 px-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors min-w-0';
-          badge.textContent = String(cnt);
-          eyeIcon.innerHTML = layer.visible ? eyeOpen : eyeOff;
+          this.dom.drawLayerEyeIcons[idx].innerHTML = layer.visible ? eyeOpenPath : eyeOffPath;
+          this.dom.btnDrawLayerEyes[idx].classList.toggle('opacity-45', !layer.visible);
         });
 
         this.dom.drawTotalBadge.textContent = String(total);
         this.dom.drawTotalBadge.classList.toggle('hidden', total === 0);
+        this.dom.drawEyeIcon.innerHTML = this.drawVisible ? eyeOpenPath : eyeOffPath;
+        this.dom.btnDrawVisibility.className = this.drawVisible
+          ? 'p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200/80 transition-all shrink-0'
+          : 'p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition-all shrink-0';
 
         const activeLayer = this.getActiveDrawLayer();
-        this.dom.drawLayerStatus.textContent = `当前编辑：${activeLayer.name}（独立撤销/前进，可切至另一图层对照推演）`;
+        this.dom.drawLayerStatus.textContent = `当前编辑：${activeLayer.name}（可切至另一图层对照推演，点眼睛独立显隐）`;
 
         const uLen = activeLayer.history.length;
-        const rLen = activeLayer.redoStack.length;
         this.dom.btnDrawUndo.disabled = uLen === 0;
         this.dom.drawUndoCountBadge.textContent = String(uLen);
         this.dom.drawUndoCountBadge.classList.toggle('hidden', uLen === 0);
 
+        const rLen = activeLayer.redoStack.length;
         this.dom.btnDrawRedo.disabled = rLen === 0;
         this.dom.drawRedoCountBadge.textContent = String(rLen);
         this.dom.drawRedoCountBadge.classList.toggle('hidden', rLen === 0);
@@ -9393,16 +9415,22 @@
 
       cloneDrawLayerState(layer) {
         return {
-          links: layer.links.map((l) => ({ ...l, from: { ...l.from }, to: { ...l.to } })),
+          links: layer.links.map((l) => ({
+            ...l,
+            from: { ...l.from },
+            to: { ...l.to }
+          })),
           cellColors: new Map(layer.cellColors),
-          candColors: new Map(Array.from(layer.candColors.entries()).map(([k, v]) => [k, [...v]]))
+          candColors: new Map(Array.from(layer.candColors.entries()).map(([k, arr]) => [k, [...arr]]))
         };
       }
 
-      pushDrawHistory(layer) {
+      pushDrawHistory() {
+        const layer = this.getActiveDrawLayer();
         layer.history.push(this.cloneDrawLayerState(layer));
         if (layer.history.length > 80) layer.history.shift();
         layer.redoStack = [];
+        this.updateDrawLayerUI();
       }
 
       undoDraw() {
@@ -9435,8 +9463,11 @@
 
       clearAllDrawings() {
         const layer = this.getActiveDrawLayer();
-        if (this.countLayerItems(layer) === 0) return;
-        this.pushDrawHistory(layer);
+        if (layer.links.length === 0 && layer.cellColors.size === 0 && layer.candColors.size === 0) {
+          this.showToast(`${layer.name}当前没有可清空的标注`, 'info');
+          return;
+        }
+        this.pushDrawHistory();
         layer.links = [];
         layer.cellColors.clear();
         layer.candColors.clear();
@@ -9444,7 +9475,7 @@
         this.renderBoard();
         this.renderDrawings();
         this.autoSaveActiveGame();
-        this.showToast(`已清空 ${layer.name} 的全部标注（支持撤销）`, 'info');
+        this.showToast(`已清空${layer.name}全部画图标注`, 'info');
       }
 
       getSvgPoint(e) {
@@ -9457,40 +9488,75 @@
       hitTestAnchor(pt) {
         const c = Math.max(0, Math.min(8, Math.floor(pt.x / 100)));
         const r = Math.max(0, Math.min(8, Math.floor(pt.y / 100)));
-        const lx = pt.x - c * 100;
-        const ly = pt.y - r * 100;
         if (this.board[r][c] === 0 && this.notes[r][c].size > 0) {
-          const sc = Math.max(0, Math.min(2, Math.floor(lx / 33.333)));
-          const sr = Math.max(0, Math.min(2, Math.floor(ly / 33.333)));
+          const lx = pt.x - c * 100;
+          const ly = pt.y - r * 100;
+          const sc = Math.max(0, Math.min(2, Math.floor(lx / (100 / 3))));
+          const sr = Math.max(0, Math.min(2, Math.floor(ly / (100 / 3))));
           const cand = sr * 3 + sc + 1;
-          if (this.notes[r][c].has(cand)) return { r, c, cand };
+          if (this.notes[r][c].has(cand)) {
+            return { r, c, cand };
+          }
         }
         return { r, c, cand: 0 };
       }
 
+      /**
+       * 测量目标候选数或单元格在 900×900 SVG 坐标系中的真实 DOM 几何中心，实现亚像素级正中套圈
+       */
       getAnchorCoord(anchor) {
+        const svgRect = this.dom.drawingOverlay ? this.dom.drawingOverlay.getBoundingClientRect() : null;
+        if (svgRect && svgRect.width > 10 && svgRect.height > 10) {
+          const cellEl = this.cells[anchor.r] && this.cells[anchor.r][anchor.c];
+          if (cellEl) {
+            let targetRect = null;
+            if (anchor.cand >= 1 && anchor.cand <= 9) {
+              const noteEl = cellEl.querySelector(`.note-item[data-cand="${anchor.cand}"]`);
+              if (noteEl) targetRect = noteEl.getBoundingClientRect();
+            }
+            if (!targetRect) targetRect = cellEl.getBoundingClientRect();
+            if (targetRect && targetRect.width > 0 && targetRect.height > 0) {
+              const cx = ((targetRect.left + targetRect.width / 2 - svgRect.left) / svgRect.width) * 900;
+              const cy = ((targetRect.top + targetRect.height / 2 - svgRect.top) / svgRect.height) * 900;
+              return { x: cx, y: cy };
+            }
+          }
+        }
         if (anchor.cand >= 1 && anchor.cand <= 9) {
           const sr = Math.floor((anchor.cand - 1) / 3);
           const sc = (anchor.cand - 1) % 3;
           return {
-            x: anchor.c * 100 + sc * 33.333 + 16.666,
-            y: anchor.r * 100 + sr * 33.333 + 16.666
+            x: anchor.c * 100 + sc * 31 + 19,
+            y: anchor.r * 100 + sr * 31 + 19
           };
         }
         return { x: anchor.c * 100 + 50, y: anchor.r * 100 + 50 };
       }
 
-      pointToSegmentDist(p, a, b) {
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
+      getVisibleHintChainLinks() {
+        const hint = this.activeHint;
+        if (!hint || !Array.isArray(hint.chainLinks) || hint.chainLinks.length === 0) return [];
+        const focus = this.activeHintStepIdx;
+        if (focus === null || this.hintChainViewMode === 'all') {
+          return hint.chainLinks;
+        }
+        if (this.hintChainViewMode === 'step') {
+          return hint.chainLinks.filter((lk) => Array.isArray(lk.stepIdxs) && lk.stepIdxs.includes(focus));
+        }
+        return hint.chainLinks.filter((lk) => Array.isArray(lk.stepIdxs) && lk.stepIdxs.some((i) => i <= focus));
+      }
+
+      pointToSegmentDist(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
         const lenSq = dx * dx + dy * dy;
-        if (lenSq < 1e-4) return Math.hypot(p.x - a.x, p.y - a.y);
-        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
-        return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+        if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+        const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
       }
 
       handleDrawPointerDown(e) {
-        if (!this.drawMode || this.isPaused) return;
+        if (!this.drawMode || this.isPaused || this.customMode) return;
         e.preventDefault();
         const pt = this.getSvgPoint(e);
         const anchor = this.hitTestAnchor(pt);
@@ -9502,9 +9568,12 @@
 
         if (this.drawTool === 'cellColor') {
           const key = `${anchor.r},${anchor.c}`;
-          this.pushDrawHistory(layer);
-          if (layer.cellColors.get(key) === this.activeDrawColorId) layer.cellColors.delete(key);
-          else layer.cellColors.set(key, this.activeDrawColorId);
+          this.pushDrawHistory();
+          if (layer.cellColors.get(key) === this.activeDrawColorId) {
+            layer.cellColors.delete(key);
+          } else {
+            layer.cellColors.set(key, this.activeDrawColorId);
+          }
           this.updateDrawLayerUI();
           this.renderBoard();
           this.autoSaveActiveGame();
@@ -9512,34 +9581,35 @@
         }
 
         if (this.drawTool === 'candColor') {
-          if (anchor.cand >= 1 && anchor.cand <= 9) {
-            const key = `${anchor.r},${anchor.c},${anchor.cand}`;
-            this.pushDrawHistory(layer);
-            const cur = layer.candColors.get(key) || [];
-            if (cur.includes(this.activeDrawColorId)) {
-              const next = cur.filter((id) => id !== this.activeDrawColorId);
-              if (next.length === 0) layer.candColors.delete(key);
-              else layer.candColors.set(key, next);
-            } else {
-              layer.candColors.set(key, [...cur, this.activeDrawColorId]);
-            }
-            this.updateDrawLayerUI();
-            this.renderBoard();
-            this.autoSaveActiveGame();
-          } else {
-            this.showToast('请点击已标出的候选数数字进行着色（可先点「全标候选」）', 'info');
-          }
+          if (anchor.cand < 1 || anchor.cand > 9) return;
+          const key = `${anchor.r},${anchor.c},${anchor.cand}`;
+          this.pushDrawHistory();
+          const list = [...(layer.candColors.get(key) || [])];
+          const idx = list.indexOf(this.activeDrawColorId);
+          if (idx >= 0) list.splice(idx, 1);
+          else list.push(this.activeDrawColorId);
+          if (list.length === 0) layer.candColors.delete(key);
+          else layer.candColors.set(key, list);
+          this.updateDrawLayerUI();
+          this.renderBoard();
+          this.autoSaveActiveGame();
           return;
         }
 
         if (this.drawTool === 'eraser') {
-          this.eraseDrawingAt(pt, anchor);
+          this.eraseDrawingAt(pt);
           return;
         }
 
-        // strong / weak 连线拖拽起点
-        this.dragState = { from: anchor, currentPt: pt };
-        this.renderDrawings();
+        if (this.drawTool === 'strong' || this.drawTool === 'weak') {
+          this.dragState = {
+            type: this.drawTool,
+            colorId: this.activeDrawColorId,
+            from: anchor,
+            currentPt: pt
+          };
+          this.renderDrawings();
+        }
       }
 
       handleDrawPointerMove(e) {
@@ -9551,72 +9621,60 @@
       handleDrawPointerUp(e) {
         if (!this.dragState) return;
         const pt = this.getSvgPoint(e);
-        const to = this.hitTestAnchor(pt);
-        const from = this.dragState.from;
-        this.dragState = null;
-
-        if (from.r !== to.r || from.c !== to.c || from.cand !== to.cand) {
-          const layer = this.getActiveDrawLayer();
-          this.pushDrawHistory(layer);
-          layer.links.push({
-            type: this.drawTool === 'weak' ? 'weak' : 'strong',
-            colorId: this.activeDrawColorId,
-            from,
-            to
+        const toAnchor = this.hitTestAnchor(pt);
+        const fromAnchor = this.dragState.from;
+        const sameEnd = fromAnchor.r === toAnchor.r && fromAnchor.c === toAnchor.c && fromAnchor.cand === toAnchor.cand;
+        if (!sameEnd) {
+          this.pushDrawHistory();
+          this.getActiveDrawLayer().links.push({
+            type: this.dragState.type,
+            colorId: this.dragState.colorId,
+            from: fromAnchor,
+            to: toAnchor
           });
           this.updateDrawLayerUI();
           this.autoSaveActiveGame();
         }
+        this.dragState = null;
         this.renderDrawings();
       }
 
       cancelDrawDrag() {
-        if (this.dragState) {
-          this.dragState = null;
-          this.renderDrawings();
-        }
+        if (!this.dragState) return;
+        this.dragState = null;
+        this.renderDrawings();
       }
 
-      eraseDrawingAt(pt, anchor) {
+      eraseDrawingAt(pt) {
         const layer = this.getActiveDrawLayer();
-        // 1. 优先命中最近连线
-        let bestIdx = -1;
-        let bestDist = 18;
-        layer.links.forEach((link, idx) => {
-          const a = this.getAnchorCoord(link.from);
-          const b = this.getAnchorCoord(link.to);
-          const d = this.pointToSegmentDist(pt, a, b);
-          if (d < bestDist) {
-            bestDist = d;
-            bestIdx = idx;
-          }
-        });
-        if (bestIdx >= 0) {
-          this.pushDrawHistory(layer);
-          layer.links.splice(bestIdx, 1);
-          this.updateDrawLayerUI();
-          this.renderDrawings();
-          this.autoSaveActiveGame();
-          return;
-        }
-
-        // 2. 命中候选数着色
-        if (anchor.cand >= 1 && anchor.cand <= 9) {
-          const ck = `${anchor.r},${anchor.c},${anchor.cand}`;
-          if (layer.candColors.has(ck)) {
-            this.pushDrawHistory(layer);
-            layer.candColors.delete(ck);
+        // 优先擦除命中的连线
+        for (let i = layer.links.length - 1; i >= 0; i--) {
+          const lk = layer.links[i];
+          const p1 = this.getAnchorCoord(lk.from);
+          const p2 = this.getAnchorCoord(lk.to);
+          if (this.pointToSegmentDist(pt.x, pt.y, p1.x, p1.y, p2.x, p2.y) <= 18) {
+            this.pushDrawHistory();
+            layer.links.splice(i, 1);
             this.updateDrawLayerUI();
-            this.renderBoard();
+            this.renderDrawings();
             this.autoSaveActiveGame();
             return;
           }
         }
-
-        // 3. 命中格填色
+        // 其次擦除命中的候选数着色或单元格填色
+        const anchor = this.hitTestAnchor(pt);
+        const candKey = `${anchor.r},${anchor.c},${anchor.cand}`;
+        if (anchor.cand >= 1 && layer.candColors.has(candKey)) {
+          this.pushDrawHistory();
+          layer.candColors.delete(candKey);
+          this.updateDrawLayerUI();
+          this.renderBoard();
+          this.autoSaveActiveGame();
+          return;
+        }
         const cellKey = `${anchor.r},${anchor.c}`;
         if (layer.cellColors.has(cellKey)) {
-          this.pushDrawHistory(layer);
+          this.pushDrawHistory();
           layer.cellColors.delete(cellKey);
           this.updateDrawLayerUI();
           this.renderBoard();
@@ -9624,100 +9682,270 @@
         }
       }
 
+      /**
+       * 渲染双图层玩家连线与教学型智能提示强弱链：
+       * - 真实 DOM 正中空心圆环，零步骤圆标干扰
+       * - 近距离候选数自动外拱弧线 + 二分法精确贴环截断 + 紧凑短虚线
+       * - 高对比度白描边衬底 + 醒目镖形方向箭头
+       */
       renderDrawings() {
         const svg = this.dom.drawingOverlay;
+        if (!svg) return;
+
         let defs = `
           <defs>
-            <marker id="arrow-strong" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#dc2626"/>
+            <marker id="hint-arrow-strong" markerWidth="17.5" markerHeight="17.5" refX="14.2" refY="8.75" orient="auto" markerUnits="userSpaceOnUse">
+              <path d="M1.2,2.1 L16.2,8.75 L1.2,15.4 L4.9,8.75 Z" fill="#e11d48" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/>
             </marker>
-            <marker id="arrow-weak" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1d4ed8"/>
+            <marker id="hint-arrow-weak" markerWidth="17" markerHeight="17" refX="13.8" refY="8.5" orient="auto" markerUnits="userSpaceOnUse">
+              <path d="M1.2,2.1 L15.8,8.5 L1.2,14.9 L4.8,8.5 Z" fill="#2563eb" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/>
+            </marker>
+            <marker id="hint-arrow-strong-dim" markerWidth="15" markerHeight="15" refX="12.2" refY="7.5" orient="auto" markerUnits="userSpaceOnUse">
+              <path d="M1.2,2.2 L13.8,7.5 L1.2,12.8 L4.2,7.5 Z" fill="#f43f5e" fill-opacity="0.55"/>
+            </marker>
+            <marker id="hint-arrow-weak-dim" markerWidth="15" markerHeight="15" refX="12.2" refY="7.5" orient="auto" markerUnits="userSpaceOnUse">
+              <path d="M1.2,2.2 L13.8,7.5 L1.2,12.8 L4.2,7.5 Z" fill="#3b82f6" fill-opacity="0.55"/>
             </marker>
           </defs>
         `;
+
         let body = '';
 
-        // 1. 渲染智能提示推导强弱链
-        if (this.activeHint && Array.isArray(this.activeHint.chainLinks) && this.activeHint.chainLinks.length > 0 && !this.drawMode) {
-          const focusIdx = this.activeHintStepIdx;
-          const mode = this.hintChainViewMode;
-          this.activeHint.chainLinks.forEach((link, idx) => {
-            const idxs = Array.isArray(link.stepIdxs) ? link.stepIdxs : [];
-            const minStep = idxs.length > 0 ? Math.min(...idxs) : 0;
-            if (focusIdx !== null) {
-              if (mode === 'step' && !idxs.includes(focusIdx)) return;
-              if (mode === 'progressive' && minStep > focusIdx) return;
+        // 1. 渲染玩家手绘强弱链（按图层显隐，非激活图层柔和淡化）
+        if (this.drawVisible && !this.customMode) {
+          this.drawLayers.forEach((layer, lIdx) => {
+            if (!layer.visible || layer.links.length === 0) return;
+            const isAct = lIdx === this.activeDrawLayerIndex;
+            const opacity = isAct ? 0.92 : 0.38;
+            for (const lk of layer.links) {
+              const p1 = this.getAnchorCoord(lk.from);
+              const p2 = this.getAnchorCoord(lk.to);
+              const co = this.getDrawColor(lk.colorId);
+              const dash = lk.type === 'weak' ? 'stroke-dasharray="9 6"' : '';
+              body += `<g opacity="${opacity}">`;
+              body += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.85"/>`;
+              body += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${co.stroke}" stroke-width="3.6" ${dash} stroke-linecap="round"/>`;
+              body += `<circle cx="${p1.x}" cy="${p1.y}" r="11" fill="none" stroke="${co.stroke}" stroke-width="2.4"/>`;
+              body += `<circle cx="${p2.x}" cy="${p2.y}" r="11" fill="none" stroke="${co.stroke}" stroke-width="2.4"/>`;
+              body += '</g>';
             }
-            const isDim = focusIdx !== null && mode === 'progressive' && !idxs.includes(focusIdx);
-            const a = this.getAnchorCoord(link.from);
-            const b = this.getAnchorCoord(link.to);
-            const mx = (a.x + b.x) / 2;
-            const my = (a.y + b.y) / 2;
-            const dx = b.x - a.x;
-            const dy = b.y - a.y;
-            const len = Math.hypot(dx, dy) || 1;
-            const bend = ((idx % 2 === 0 ? 1 : -1) * Math.min(28, len * 0.14));
-            const cx = mx - (dy / len) * bend;
-            const cy = my + (dx / len) * bend;
-            const isStrong = link.type === 'strong';
-            const stroke = isStrong ? '#dc2626' : '#1d4ed8';
-            const dash = isStrong ? '' : 'stroke-dasharray="9 6"';
-            const marker = link.directed ? `marker-end="url(#${isStrong ? 'arrow-strong' : 'arrow-weak'})"` : '';
-            const opacity = isDim ? '0.28' : '0.88';
-
-            body += `<path d="M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}" fill="none" stroke="${stroke}" stroke-width="${isStrong ? 4 : 3.2}" ${dash} ${marker} opacity="${opacity}" stroke-linecap="round"/>`;
-            body += `<circle cx="${a.x}" cy="${a.y}" r="5.5" fill="${stroke}" opacity="${opacity}"/>`;
-            body += `<circle cx="${b.x}" cy="${b.y}" r="5.5" fill="${stroke}" opacity="${opacity}"/>`;
           });
         }
 
-        // 2. 渲染玩家双图层连线
-        if (this.drawVisible) {
-          for (const layer of this.drawLayers) {
-            if (!layer.visible) continue;
-            for (const link of layer.links) {
-              const a = this.getAnchorCoord(link.from);
-              const b = this.getAnchorCoord(link.to);
-              const col = this.getDrawColor(link.colorId);
-              const isStrong = link.type === 'strong';
-              const dash = isStrong ? '' : 'stroke-dasharray="10 7"';
-              body += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${col.stroke}" stroke-width="${isStrong ? 4.4 : 3.6}" ${dash} stroke-linecap="round" opacity="0.88"/>`;
-              body += `<circle cx="${a.x}" cy="${a.y}" r="6" fill="${col.stroke}" opacity="0.9"/>`;
-              body += `<circle cx="${b.x}" cy="${b.y}" r="6" fill="${col.stroke}" opacity="0.9"/>`;
-            }
-          }
+        // 2. 渲染正在拖拽预览中的玩家连线
+        if (this.dragState) {
+          const p1 = this.getAnchorCoord(this.dragState.from);
+          const p2 = this.dragState.currentPt;
+          const co = this.getDrawColor(this.dragState.colorId);
+          const dash = this.dragState.type === 'weak' ? 'stroke-dasharray="9 6"' : '';
+          body += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${co.stroke}" stroke-width="3.6" ${dash} stroke-linecap="round" opacity="0.85"/>`;
+          body += `<circle cx="${p1.x}" cy="${p1.y}" r="11" fill="none" stroke="${co.stroke}" stroke-width="2.6"/>`;
         }
 
-        // 3. 拖拽实时预览线
-        if (this.dragState) {
-          const a = this.getAnchorCoord(this.dragState.from);
-          const b = this.dragState.currentPt;
-          const col = this.getDrawColor(this.activeDrawColorId);
-          const dash = this.drawTool === 'weak' ? 'stroke-dasharray="10 7"' : '';
-          body += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${col.stroke}" stroke-width="4" ${dash} stroke-linecap="round" opacity="0.72"/>`;
-          body += `<circle cx="${a.x}" cy="${a.y}" r="6.5" fill="${col.stroke}"/>`;
+        // 3. 渲染教学型智能提示的强弱链（自动防遮挡、短链外拱、精确居中空心环与高辨识度箭头）
+        if (this.activeHint && !this.customMode) {
+          const visibleLinks = this.getVisibleHintChainLinks();
+          if (visibleLinks.length > 0) {
+            const focus = this.activeHintStepIdx;
+            const RING_R = 12.4;
+
+            // 收集所有节点坐标（用于去重绘制圆环与遇障绕行检测）
+            const nodeMap = new Map();
+            const anchorKey = (a) => `${a.r},${a.c},${a.cand || 0}`;
+            const endUsageCount = new Map();
+
+            const prepared = visibleLinks.map((lk, idx) => {
+              const k1 = anchorKey(lk.from);
+              const k2 = anchorKey(lk.to);
+              const p1 = this.getAnchorCoord(lk.from);
+              const p2 = this.getAnchorCoord(lk.to);
+              if (!nodeMap.has(k1)) nodeMap.set(k1, { anchor: lk.from, pt: p1, strong: false, weak: false, active: false });
+              if (!nodeMap.has(k2)) nodeMap.set(k2, { anchor: lk.to, pt: p2, strong: false, weak: false, active: false });
+              endUsageCount.set(k1, (endUsageCount.get(k1) || 0) + 1);
+              endUsageCount.set(k2, (endUsageCount.get(k2) || 0) + 1);
+
+              const isFocused = focus === null || (Array.isArray(lk.stepIdxs) && lk.stepIdxs.includes(focus));
+              const n1 = nodeMap.get(k1);
+              const n2 = nodeMap.get(k2);
+              if (lk.type === 'strong') { n1.strong = true; n2.strong = true; }
+              else { n1.weak = true; n2.weak = true; }
+              if (isFocused) { n1.active = true; n2.active = true; }
+
+              return { lk, idx, k1, k2, p1, p2, isFocused };
+            });
+
+            const allNodePts = Array.from(nodeMap.entries());
+            const pairBuckets = new Map();
+            prepared.forEach((item) => {
+              const pairKey = item.k1 < item.k2 ? `${item.k1}|${item.k2}` : `${item.k2}|${item.k1}`;
+              if (!pairBuckets.has(pairKey)) pairBuckets.set(pairKey, []);
+              pairBuckets.get(pairKey).push(item.idx);
+              item.pairKey = pairKey;
+            });
+
+            // 辅助函数：二次贝塞尔点评估与二分法精准截断（离开起点圆环外缘 / 止步终点圆环外缘）
+            const evalQuad = (p0, cp, p2, t) => {
+              const mt = 1 - t;
+              return {
+                x: mt * mt * p0.x + 2 * mt * t * cp.x + t * t * p2.x,
+                y: mt * mt * p0.y + 2 * mt * t * cp.y + t * t * p2.y
+              };
+            };
+            const trimQuad = (p0, cp, p2, startMargin, endMargin) => {
+              let lo = 0, hi = 0.45;
+              for (let i = 0; i < 14; i++) {
+                const mid = (lo + hi) * 0.5;
+                const pt = evalQuad(p0, cp, p2, mid);
+                if (Math.hypot(pt.x - p0.x, pt.y - p0.y) < startMargin) lo = mid;
+                else hi = mid;
+              }
+              const t0 = hi;
+
+              lo = 0.55; hi = 1;
+              for (let i = 0; i < 14; i++) {
+                const mid = (lo + hi) * 0.5;
+                const pt = evalQuad(p0, cp, p2, mid);
+                if (Math.hypot(pt.x - p2.x, pt.y - p2.y) < endMargin) hi = mid;
+                else lo = mid;
+              }
+              const t1 = lo;
+              if (t1 <= t0 + 0.02) return null;
+
+              // De Casteljau 子段截取 [t0, t1]
+              const q0 = evalQuad(p0, cp, p2, t0);
+              const q2 = evalQuad(p0, cp, p2, t1);
+              const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+              const c1 = lerp(p0, cp, t0);
+              const c2 = lerp(cp, p2, t0);
+              const subCp = lerp(c1, c2, (t1 - t0) / Math.max(1e-6, 1 - t0));
+              return { q0, cp: subCp, q2 };
+            };
+
+            let linksMarkup = '';
+            prepared.forEach((item) => {
+              const { lk, k1, k2, p1, p2, isFocused, pairKey, idx } = item;
+              const dx = p2.x - p1.x;
+              const dy = p2.y - p1.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist < 4) return;
+
+              const ux = dx / dist;
+              const uy = dy / dist;
+              const nx = -uy;
+              const ny = ux;
+
+              const isStrong = lk.type === 'strong';
+              const isVeryShort = dist < 56;
+              const isShort = dist < 96;
+
+              const bucket = pairBuckets.get(pairKey) || [idx];
+              const dupRank = bucket.indexOf(idx);
+
+              // 检查直线路径是否会穿过其他链节点
+              let blockedByNode = false;
+              for (const [nk, nInfo] of allNodePts) {
+                if (nk === k1 || nk === k2) continue;
+                const dSeg = this.pointToSegmentDist(nInfo.pt.x, nInfo.pt.y, p1.x, p1.y, p2.x, p2.y);
+                if (dSeg < RING_R + 7) {
+                  blockedByNode = true;
+                  break;
+                }
+              }
+
+              let bend = 0;
+              if (bucket.length > 1) {
+                const dir = dupRank % 2 === 0 ? 1 : -1;
+                bend = dir * Math.max(22, Math.min(46, dist * 0.22)) * (Math.floor(dupRank / 2) + 1);
+              } else if (isVeryShort) {
+                // 相邻极近候选数：强制向外明显拱出弧线，确保线段清晰可见
+                const sign = ((lk.from.r + lk.from.c + idx) % 2 === 0) ? 1 : -1;
+                bend = sign * Math.max(26, 42 - dist * 0.25);
+              } else if (isShort) {
+                const sign = ((lk.from.r + lk.from.c + idx) % 2 === 0) ? 1 : -1;
+                bend = sign * 22;
+              } else if (blockedByNode) {
+                const sign = (idx % 2 === 0) ? 1 : -1;
+                bend = sign * Math.max(28, Math.min(54, dist * 0.16));
+              }
+
+              const startMargin = RING_R + 1.4;
+              const endMargin = lk.directed ? (RING_R + 2.4) : (RING_R + 1.4);
+
+              let pathD = '';
+              if (Math.abs(bend) < 1) {
+                const sx = p1.x + ux * startMargin;
+                const sy = p1.y + uy * startMargin;
+                const ex = p2.x - ux * endMargin;
+                const ey = p2.y - uy * endMargin;
+                if (Math.hypot(ex - sx, ey - sy) > 2) {
+                  pathD = `M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+                }
+              } else {
+                const mx = (p1.x + p2.x) * 0.5 + nx * bend;
+                const my = (p1.y + p2.y) * 0.5 + ny * bend;
+                const trimmed = trimQuad(p1, { x: mx, y: my }, p2, startMargin, endMargin);
+                if (trimmed) {
+                  pathD = `M ${trimmed.q0.x.toFixed(1)} ${trimmed.q0.y.toFixed(1)} Q ${trimmed.cp.x.toFixed(1)} ${trimmed.cp.y.toFixed(1)} ${trimmed.q2.x.toFixed(1)} ${trimmed.q2.y.toFixed(1)}`;
+                }
+              }
+              if (!pathD) return;
+
+              const color = isStrong ? '#e11d48' : '#2563eb';
+              const strokeW = isStrong
+                ? (isVeryShort ? 4.3 : (isShort ? 4.0 : 3.6))
+                : (isVeryShort ? 3.8 : (isShort ? 3.5 : 3.2));
+              const haloW = strokeW + 3.0;
+              const dashAttr = isStrong ? '' : (isShort ? 'stroke-dasharray="5.2 3.8"' : 'stroke-dasharray="8.5 5.5"');
+              const markerEnd = lk.directed
+                ? (isFocused
+                  ? (isStrong ? 'marker-end="url(#hint-arrow-strong)"' : 'marker-end="url(#hint-arrow-weak)"')
+                  : (isStrong ? 'marker-end="url(#hint-arrow-strong-dim)"' : 'marker-end="url(#hint-arrow-weak-dim)"'))
+                : '';
+              const groupOpacity = isFocused ? 0.98 : 0.28;
+
+              linksMarkup += `<g opacity="${groupOpacity}">`;
+              linksMarkup += `<path d="${pathD}" fill="none" stroke="#ffffff" stroke-width="${haloW.toFixed(1)}" stroke-linecap="butt" opacity="0.92"/>`;
+              linksMarkup += `<path d="${pathD}" fill="none" stroke="${color}" stroke-width="${strokeW.toFixed(1)}" ${dashAttr} stroke-linecap="butt" ${markerEnd}/>`;
+              linksMarkup += '</g>';
+            });
+
+            // 绘制去重后的正中空心节点圆环（链首尾端点增加柔和外环强调）
+            let ringsMarkup = '';
+            for (const [nk, nInfo] of allNodePts) {
+              const { pt, strong, active } = nInfo;
+              const isEndpoint = (endUsageCount.get(nk) || 0) === 1;
+              const ringColor = strong ? '#e11d48' : '#2563eb';
+              const ringOpacity = active ? 0.98 : 0.35;
+              ringsMarkup += `<g opacity="${ringOpacity}">`;
+              if (isEndpoint && active) {
+                ringsMarkup += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${(RING_R + 3.2).toFixed(1)}" fill="none" stroke="${ringColor}" stroke-width="1.3" stroke-opacity="0.45"/>`;
+              }
+              ringsMarkup += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${RING_R.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="4.4" opacity="0.92"/>`;
+              ringsMarkup += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${RING_R.toFixed(1)}" fill="none" stroke="${ringColor}" stroke-width="2.5"/>`;
+              ringsMarkup += '</g>';
+            }
+
+            body += `<g id="hint-chain-layer">${ringsMarkup}${linksMarkup}</g>`;
+          }
         }
 
         svg.innerHTML = defs + body;
       }
 
-      // ===================== 智能提示与 AI 详解 =====================
+      // ===================== 教学型智能提示（填数 / 排除） =====================
 
       requestHint(mode = 'fill') {
         if (this.isPaused || this.customMode || this.isCompleted) return;
-        if (this.drawMode) this.setDrawMode(false);
-
         const result = mode === 'elim'
           ? SudokuHintEngine.analyzeElimination(this.board, this.given, this.notes, this.solution, this.hasUniqueSolution, this.selected)
           : SudokuHintEngine.analyze(this.board, this.given, this.solution, this.hasUniqueSolution, this.selected);
 
         if (!result) {
-          this.showToast('当前盘面已全部填满或暂无法分析', 'info');
+          this.showToast('当前盘面暂未找到可用提示，请检查是否已填完', 'info');
           return;
         }
         if (result.noEliminationNeeded) {
-          this.showToast('当前盘面暂无额外需要排除的候选数，可直接点击「填数提示」或「填唯一数」', 'info');
+          this.showToast('当前无需额外删减候选数，可直接点击「填数提示」或「填唯一数」', 'info');
           return;
         }
 
@@ -9725,6 +9953,9 @@
         this.activeHint = result;
         this.activeHintStepIdx = null;
         this.hintChainViewMode = 'all';
+        this.hintSuppressOtherHighlights = true;
+        this.pinnedCandidateDigit = 0;
+        this.suppressSameNumHighlight = true;
         this.dom.hintAiBox.classList.add('hidden');
         this.dom.hintAiBox.textContent = '';
 
@@ -9746,6 +9977,10 @@
         if (!this.activeHint && silent) return;
         this.activeHint = null;
         this.activeHintStepIdx = null;
+        this.hintSuppressOtherHighlights = false;
+        if (this.digitLockMode && this.lockedDigit) {
+          this.pinnedCandidateDigit = this.lockedDigit;
+        }
         this.dom.hintPanel.classList.add('hidden');
         this.dom.hintColumn.classList.add('hidden');
         this.dom.hintColumn.classList.remove('flex');
@@ -10384,6 +10619,10 @@
         document.body.classList.toggle('mobile-ref-compare-open', isMobile && refOpen);
         document.body.classList.toggle('mobile-ref-compare-side', isMobile && isSide);
         document.body.classList.toggle('mobile-ref-compare-overlay', isMobile && isOverlay);
+
+        if (hintOpen || this.drawVisible) {
+          requestAnimationFrame(() => this.renderDrawings());
+        }
       }
 
       // ===================== 拍照识图（双模式）与可选 AI 密钥管理 =====================
